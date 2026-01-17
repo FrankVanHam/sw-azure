@@ -35,3 +35,6 @@ secret << client.get_secret("DATABRICKS-CLIENT-SECRET")
 The methods may generate logging information on the prompt. If you need to surpress that, please add the java logging property  ```-Dorg.slf4j.simpleLogger.defaultLogLevel=ERROR``` to the Java launch arguments in your environment.bat.
 
 
+## Building the java product
+The easiert way to build the java code and copy the jar files to the correct location is to use build.bat in the java directory of the azure_prd product.
+Make sure you edit the batch file to set your local java and maven environment.
