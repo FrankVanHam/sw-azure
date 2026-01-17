@@ -1,0 +1,8 @@
+azure_prd	layered_product
+title
+	Support for Smallworld Azure integration
+end
+description
+	 Provides access to Azure services
+end
+
