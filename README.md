@@ -35,6 +35,15 @@ secret << client.get_secret("DATABRICKS-CLIENT-SECRET")
 The methods may generate logging information on the prompt. If you need to surpress that, please add the java logging property  ```-Dorg.slf4j.simpleLogger.defaultLogLevel=ERROR``` to the Java launch arguments in your environment.bat.
 
 
-## Building the java product
-The easiert way to build the java code and copy the jar files to the correct location is to use build.bat in the java directory of the azure_prd product.
-Make sure you edit the batch file to set your local java and maven environment.
+# building the Java product
+- Install the exact java version required for the Smallworld product you are planning to support
+    - Update the maven.compiler.source and target accordingly
+- Make sure JAVA_HOME is set and java is executable for the prompt
+- Make sure Maven is installed. This product is created with maven 3.10.3 but other version should work too
+- Make sure mvn is executable from the prompt
+- Install the Smallworld interop java file in the local maven repository. As example:
+'''mvn install:install-file -Dfile=C:\Applications\Smallworld\5.3.6.1\electric_office\core\libs\com.gesmallworld.magik.interop-5.3.6.1-80.jar -DgroupId=sw.magik.local -DartifactId=interop -Dversion=5.3.6.1-80 -Dpackaging=jar'''
+- Install the Smallworld common java file in the local maven repository. As example:
+'''mvn install:install-file -Dfile=C:\Applications\Smallworld\5.3.6.1\electric_office\core\libs\com.gesmallworld.magik.commons-5.3.6.1-80.jar -DgroupId=sw.magik.local -DartifactId=commons -Dversion=5.3.6.1-80 -Dpackaging=jar'''
+- Keep the trailing `*` in the bundle plugin's `Import-Package` instruction so required Java package imports are also detected automatically.
+- Run `build.bat` in `azure_prd\java\markdown` to build the JAR and copy it and all the runtime dependency JARs into `sw_markdown_prd\libs`.

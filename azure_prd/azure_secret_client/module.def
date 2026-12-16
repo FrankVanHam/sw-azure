@@ -3,5 +3,5 @@ description
 	reads a secret from Azure key vault
 end
 requires_java
-	net.stedin.azure.keyvault.secrets
+	com.fvh.sw.azure.keyvault.secrets
 end

@@ -1,4 +1,4 @@
-package net.stedin.azure.keyvault.secrets;
+package com.fvh.sw.azure.keyvault.secrets;
 
 import com.azure.identity.ManagedIdentityCredential;
 import com.azure.identity.ManagedIdentityCredentialBuilder;

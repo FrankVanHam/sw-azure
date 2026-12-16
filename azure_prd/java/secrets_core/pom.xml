@@ -4,8 +4,8 @@
   xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
 
-  <groupId>net.stedin.azure.keyvault</groupId>
-  <artifactId>secrets_core</artifactId>
+  <groupId>com.fvh.sw.azure</groupId>
+  <artifactId>core</artifactId>
   <version>1.0.0</version>
   <packaging>bundle</packaging>
 
@@ -100,7 +100,7 @@
               com.azure.identity,
               com.azure.security.keyvault.secrets,
               com.azure.security.keyvault.secrets.models,
-              net.stedin.azure.keyvault.secrets_core
+              com.fvh.sw.azure.core
             </Export-Package>
             <Import-Package>
               javax.xml.transform,
