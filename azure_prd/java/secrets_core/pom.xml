@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-	 xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
 
   <groupId>net.stedin.azure.keyvault</groupId>
@@ -9,11 +10,11 @@
   <packaging>bundle</packaging>
 
   <name>secrets core</name>
-  
+
   <properties>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <maven.compiler.release>17</maven.compiler.release>
-    <maven.deploy.skip>false</maven.deploy.skip>
+    <maven.compiler.target>17</maven.compiler.target>
   </properties>
   <dependencies>
     <dependency>
@@ -33,96 +34,133 @@
     </dependency>
   </dependencies>
   <build>
-      <plugins>
-        <plugin>
-				<groupId>org.apache.maven.plugins</groupId>
-				<artifactId>maven-compiler-plugin</artifactId>
-				<version>3.14.0</version>
-				<configuration>
-					<source>17</source>
-					<target>17</target>
-				</configuration>
-        </plugin>
-        <plugin>
-	  <groupId>org.apache.felix</groupId>
-	  <artifactId>maven-bundle-plugin</artifactId>
-	  <version>6.0.0</version>
-	  <extensions>true</extensions>
-	  <configuration>
-	    <instructions>
-	      <Embed-Dependency>*;scope=compile|runtime</Embed-Dependency>
-	      <Embed-Directory>target/dependency</Embed-Directory>
-	      <Embed-Transitive>true</Embed-Transitive>
-	      <Bundle-SymbolicName>${project.groupId}.${project.artifactId}</Bundle-SymbolicName>
-	      <Bundle-Name>${project.name}</Bundle-Name>
-	      <Bundle-Version>${project.version}</Bundle-Version>
-	      <Export-Package>
-com.azure.core.credential,
-com.azure.core.http.rest,
-com.azure.identity,
-com.azure.security.keyvault.secrets,
-com.azure.security.keyvault.secrets.models,
-net.stedin.azure.keyvault.secrets_core
-	      </Export-Package>
-	      <Import-Package>
-javax.xml.transform,
-javax.security.cert,
-javax.net.ssl
-		  </Import-Package>
-	      <_exportcontents>
-com.azure.core.annotation,
-com.azure.core.exception,
-com.azure.core.http,
-com.azure.core.http.policy,
-com.azure.core.http.rest,
-com.azure.core.util,
-com.azure.core.util.paging,
-com.azure.core.util.logging,
-com.azure.core.util.polling,
-com.azure.core.util.serializer,
-com.fasterxml.jackson.annotation,
-com.fasterxml.jackson.core,
-com.fasterxml.jackson.core.async,
-com.fasterxml.jackson.core.base,
-com.fasterxml.jackson.core.exc,
-com.fasterxml.jackson.core.filter,
-com.fasterxml.jackson.core.format,
-com.fasterxml.jackson.core.io,
-com.fasterxml.jackson.core.json,
-com.fasterxml.jackson.core.sym,
-com.fasterxml.jackson.core.type,
-com.fasterxml.jackson.core.util,
-com.fasterxml.jackson.databind,
-com.fasterxml.jackson.databind.annotation,
-com.fasterxml.jackson.databind.cfg,
-com.fasterxml.jackson.databind.deser,
-com.fasterxml.jackson.databind.deser.impl,
-com.fasterxml.jackson.databind.deser.std,
-com.fasterxml.jackson.databind.introspect,
-com.fasterxml.jackson.databind.jsonFormatVisitors,
-com.fasterxml.jackson.databind.jsonschema,
-com.fasterxml.jackson.databind.jsontype,
-com.fasterxml.jackson.databind.jsontype.impl,
-com.fasterxml.jackson.databind.node,
-com.fasterxml.jackson.databind.ser,
-com.fasterxml.jackson.databind.ser.std,
-com.fasterxml.jackson.databind.ser.impl,
-com.fasterxml.jackson.databind.type,
-com.fasterxml.jackson.databind.util,
-org.reactivestreams,
-reactor.core,
-reactor.core.publisher,
-reactor.core.scheduler,
-reactor.util,
-reactor.util.annotation,
-reactor.util.concurrent,
-reactor.util.context,
-reactor.util.function,
-reactor.util.retry
-	      </_exportcontents>
-	    </instructions>
-	  </configuration>
-	</plugin>
-      </plugins>
+    <plugins>
+      <!-- clean lifecycle, see
+        https://maven.apache.org/ref/current/maven-core/lifecycles.html#clean_Lifecycle -->
+      <plugin>
+        <artifactId>maven-clean-plugin</artifactId>
+        <version>3.1.0</version>
+      </plugin>
+      <plugin>
+        <artifactId>maven-resources-plugin</artifactId>
+        <version>3.0.2</version>
+      </plugin>
+      <plugin>
+        <artifactId>maven-dependency-plugin</artifactId>
+        <version>3.11.0</version>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <version>3.8.0</version>
+      </plugin>
+
+      <plugin>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <version>2.22.1</version>
+      </plugin>
+      <plugin>
+        <artifactId>maven-jar-plugin</artifactId>
+        <version>3.0.2</version>
+      </plugin>
+      <plugin>
+        <artifactId>maven-install-plugin</artifactId>
+        <version>3.1.3</version>
+      </plugin>
+      <plugin>
+        <artifactId>maven-deploy-plugin</artifactId>
+        <version>2.8.2</version>
+      </plugin>
+      <!-- site lifecycle, see
+        https://maven.apache.org/ref/current/maven-core/lifecycles.html#site_Lifecycle -->
+      <plugin>
+        <artifactId>maven-site-plugin</artifactId>
+        <version>3.7.1</version>
+      </plugin>
+      <plugin>
+        <artifactId>maven-project-info-reports-plugin</artifactId>
+        <version>3.0.0</version>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.felix</groupId>
+        <artifactId>maven-bundle-plugin</artifactId>
+        <version>6.0.0</version>
+        <extensions>true</extensions>
+        <configuration>
+          <instructions>
+            <Embed-Dependency>*;scope=compile|runtime</Embed-Dependency>
+            <Embed-Directory>target/dependency</Embed-Directory>
+            <Embed-Transitive>true</Embed-Transitive>
+            <Bundle-SymbolicName>${project.groupId}.${project.artifactId}</Bundle-SymbolicName>
+            <Bundle-Name>${project.name}</Bundle-Name>
+            <Bundle-Version>${project.version}</Bundle-Version>
+            <Export-Package>
+              com.azure.core.credential,
+              com.azure.core.http.rest,
+              com.azure.identity,
+              com.azure.security.keyvault.secrets,
+              com.azure.security.keyvault.secrets.models,
+              net.stedin.azure.keyvault.secrets_core
+            </Export-Package>
+            <Import-Package>
+              javax.xml.transform,
+              javax.security.cert,
+              javax.net.ssl
+            </Import-Package>
+            <_exportcontents>
+              com.azure.core.annotation,
+              com.azure.core.exception,
+              com.azure.core.http,
+              com.azure.core.http.policy,
+              com.azure.core.http.rest,
+              com.azure.core.util,
+              com.azure.core.util.paging,
+              com.azure.core.util.logging,
+              com.azure.core.util.polling,
+              com.azure.core.util.serializer,
+              com.fasterxml.jackson.annotation,
+              com.fasterxml.jackson.core,
+              com.fasterxml.jackson.core.async,
+              com.fasterxml.jackson.core.base,
+              com.fasterxml.jackson.core.exc,
+              com.fasterxml.jackson.core.filter,
+              com.fasterxml.jackson.core.format,
+              com.fasterxml.jackson.core.io,
+              com.fasterxml.jackson.core.json,
+              com.fasterxml.jackson.core.sym,
+              com.fasterxml.jackson.core.type,
+              com.fasterxml.jackson.core.util,
+              com.fasterxml.jackson.databind,
+              com.fasterxml.jackson.databind.annotation,
+              com.fasterxml.jackson.databind.cfg,
+              com.fasterxml.jackson.databind.deser,
+              com.fasterxml.jackson.databind.deser.impl,
+              com.fasterxml.jackson.databind.deser.std,
+              com.fasterxml.jackson.databind.introspect,
+              com.fasterxml.jackson.databind.jsonFormatVisitors,
+              com.fasterxml.jackson.databind.jsonschema,
+              com.fasterxml.jackson.databind.jsontype,
+              com.fasterxml.jackson.databind.jsontype.impl,
+              com.fasterxml.jackson.databind.node,
+              com.fasterxml.jackson.databind.ser,
+              com.fasterxml.jackson.databind.ser.std,
+              com.fasterxml.jackson.databind.ser.impl,
+              com.fasterxml.jackson.databind.type,
+              com.fasterxml.jackson.databind.util,
+              org.reactivestreams,
+              reactor.core,
+              reactor.core.publisher,
+              reactor.core.scheduler,
+              reactor.util,
+              reactor.util.annotation,
+              reactor.util.concurrent,
+              reactor.util.context,
+              reactor.util.function,
+              reactor.util.retry
+            </_exportcontents>
+          </instructions>
+        </configuration>
+      </plugin>
+    </plugins>
   </build>
 </project>
