@@ -18,7 +18,7 @@ Next is to create client that accesses a vault by name. You then have access to 
 Example:
 ```
 # Load the product
-smallworld_product.load_product_definition("C:\Users\beheerder\eclipse-workspace\azure_prd")
+smallworld_product.load_product_definition("C:\Users\abc\source\repos\sw-azure\azure_prd")
 # load the module
 sw_module_manager.load_module(:azure_secret_client)
 
