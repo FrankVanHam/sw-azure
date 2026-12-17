@@ -2,7 +2,7 @@
 Smallworld Azure integration
 
 This repository contains tools for integrating Smallworld with Azure.
-The azure_prd product is the main Smallworld product to load. This product is tested in release 5.3.5
+The azure_prd product is the main Smallworld product to load. This product is tested in release 5.3.6.1
 
 <mark>At the moment only secret access to the key-vault is implemented.</mark><sub><br>Drop a message if you like other kinds of integration or better, fork the repo and add yourself.</sub>
 
