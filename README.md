@@ -46,4 +46,4 @@ The methods may generate logging information on the prompt. If you need to surpr
 - Install the Smallworld common java file in the local maven repository. As example:
 '''mvn install:install-file -Dfile=C:\Applications\Smallworld\5.3.6.1\electric_office\core\libs\com.gesmallworld.magik.commons-5.3.6.1-80.jar -DgroupId=sw.magik.local -DartifactId=commons -Dversion=5.3.6.1-80 -Dpackaging=jar'''
 - Keep the trailing `*` in the bundle plugin's `Import-Package` instruction so required Java package imports are also detected automatically.
-- Run `build.bat` in `azure_prd\java\markdown` to build the JAR and copy it and all the runtime dependency JARs into `sw_markdown_prd\libs`.
+- Run `build.bat` in `azure_prd\java\markdown` to build the JAR and copy it and all the runtime dependency JARs into `azure_prd\libs`.

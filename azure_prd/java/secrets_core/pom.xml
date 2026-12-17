@@ -10,6 +10,7 @@
   <packaging>bundle</packaging>
 
   <name>secrets core</name>
+  <description>All required libraries for the azure libraries packaged comfy into an osgi bundle</description>
 
   <properties>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
@@ -20,12 +21,12 @@
     <dependency>
       <groupId>com.azure</groupId>
       <artifactId>azure-security-keyvault-secrets</artifactId>
-      <version>4.2.3</version>
+      <version>4.13.3</version>
     </dependency>
     <dependency>
       <groupId>com.azure</groupId>
       <artifactId>azure-identity</artifactId>
-      <version>1.2.0</version>
+      <version>1.19.1</version>
     </dependency>
     <dependency>
       <groupId>org.slf4j</groupId>
@@ -44,6 +45,28 @@
       <plugin>
         <artifactId>maven-resources-plugin</artifactId>
         <version>3.0.2</version>
+        <executions>
+          <execution>
+            <id>copy-bundle-to-smallworld-libs</id>
+            <phase>package</phase>
+            <goals>
+              <goal>copy-resources</goal>
+            </goals>
+            <configuration>
+              <outputDirectory>${project.basedir}/../../libs</outputDirectory>
+              <overwrite>true</overwrite>
+              <resources>
+                <resource>
+                  <directory>${project.build.directory}</directory>
+                  <filtering>false</filtering>
+                  <includes>
+                    <include>*.jar</include>
+                  </includes>
+                </resource>
+              </resources>
+            </configuration>
+          </execution>
+        </executions>
       </plugin>
       <plugin>
         <artifactId>maven-dependency-plugin</artifactId>
@@ -105,19 +128,25 @@
             <Import-Package>
               javax.xml.transform,
               javax.security.cert,
+              javax.security.auth.x500,
               javax.net.ssl
             </Import-Package>
             <_exportcontents>
               com.azure.core.annotation,
+              com.azure.core.client.traits,
               com.azure.core.exception,
               com.azure.core.http,
               com.azure.core.http.policy,
               com.azure.core.http.rest,
+              com.azure.core.models,
               com.azure.core.util,
-              com.azure.core.util.paging,
               com.azure.core.util.logging,
+              com.azure.core.util.metrics,
+              com.azure.core.util.paging,
               com.azure.core.util.polling,
               com.azure.core.util.serializer,
+              com.azure.core.util.tracing,
+              com.azure.json,
               com.fasterxml.jackson.annotation,
               com.fasterxml.jackson.core,
               com.fasterxml.jackson.core.async,
@@ -143,12 +172,15 @@
               com.fasterxml.jackson.databind.jsontype.impl,
               com.fasterxml.jackson.databind.node,
               com.fasterxml.jackson.databind.ser,
-              com.fasterxml.jackson.databind.ser.std,
               com.fasterxml.jackson.databind.ser.impl,
+              com.fasterxml.jackson.databind.ser.std,
               com.fasterxml.jackson.databind.type,
               com.fasterxml.jackson.databind.util,
+              com.fasterxml.jackson.databind.util.internal,
+              org.jspecify.annotations,
               org.reactivestreams,
               reactor.core,
+              reactor.core.observability,
               reactor.core.publisher,
               reactor.core.scheduler,
               reactor.util,
