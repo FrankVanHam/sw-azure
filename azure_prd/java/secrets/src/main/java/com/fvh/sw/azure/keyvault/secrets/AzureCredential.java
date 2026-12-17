@@ -1,7 +1,8 @@
 package com.fvh.sw.azure.keyvault.secrets;
 
-import com.azure.identity.ManagedIdentityCredential;
+import com.azure.core.credential.TokenCredential;
 import com.azure.identity.ManagedIdentityCredentialBuilder;
+import com.azure.identity.DefaultAzureCredentialBuilder;
 import com.gesmallworld.magik.commons.interop.annotations.ExemplarInstance;
 import com.gesmallworld.magik.commons.interop.annotations.MagikExemplar;
 import com.gesmallworld.magik.commons.interop.annotations.MagikMethod;
@@ -13,9 +14,9 @@ import com.gesmallworld.magik.interop.MagikInteropUtils;
  */
 @MagikExemplar(@Name("az_credential"))
 public class AzureCredential {
-	private final ManagedIdentityCredential _credential;
+	private final TokenCredential _credential;
 	
-	public AzureCredential(ManagedIdentityCredential credential) {
+	public AzureCredential(TokenCredential credential) {
 		_credential = credential;
 	}
 
@@ -24,14 +25,22 @@ public class AzureCredential {
 		return new AzureCredential(null);
 	}
 	
-	public ManagedIdentityCredential getCredential() {
+	public TokenCredential getCredential() {
 		return _credential;
 	}	
 
-	// This method returns a new default azure credential
-	@MagikMethod("new_with_managed_identify()")
+	// This method returns a new managed identity azure credential
+	@MagikMethod("new_with_managed_identity()")
 	public static AzureCredential _newWithManagedIdentity(Object self) {
 		var credential = new ManagedIdentityCredentialBuilder().
+				build();
+		return new AzureCredential(credential);
+	}
+
+	// This method returns a new default identity azure credential
+	@MagikMethod("new_with_default_identity()")
+	public static AzureCredential _newWithDefaultIdentity(Object self) {
+		var credential = new DefaultAzureCredentialBuilder().
 				build();
 		return new AzureCredential(credential);
 	}
