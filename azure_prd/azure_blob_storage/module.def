@@ -1,0 +1,10 @@
+azure_blob_storage	1
+description
+	provides access to Azure Blob Storage
+end
+requires
+	azure_credential
+end
+requires_java
+	com.fvh.sw.azure.support
+end

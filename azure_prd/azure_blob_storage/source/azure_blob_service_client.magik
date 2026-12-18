@@ -1,0 +1,42 @@
+_package user
+$
+
+_pragma(classify_level=advanced, topic={storage})
+## Wraps the Java Azure Blob Storage service client.
+def_slotted_exemplar(:azure_blob_service_client,
+	{
+		{:java_client, _unset, :readable}
+	}
+)
+$
+
+_pragma(classify_level=advanced, topic={storage})
+_method azure_blob_service_client.new(p_credential, p_storage_account)
+	## Creates a client for the Azure storage account named by
+	## P_STORAGE_ACCOUNT, a string. P_CREDENTIAL is an azure_credential.
+	## Returns an azure_blob_service_client connected to that account.
+	## Java client errors are raised in Magik as java_error.
+	_local java_client << az_blob_service_client.new(
+		p_credential.java_credential,
+		p_storage_account
+	)
+	_return _clone.init(java_client)
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={storage})
+_method azure_blob_service_client.get_blob_container_client(p_container_name)
+	## Creates a client for P_CONTAINER_NAME, a string, and returns it
+	## as an azure_blob_container_client. Java client errors are raised
+	## in Magik as java_error.
+	_local java_client << .java_client.get_blob_container_client(p_container_name)
+	_return azure_blob_container_client.new(java_client)
+_endmethod
+$
+
+_pragma(classify_level=restricted, topic={storage})
+_private _method azure_blob_service_client.init(p_java_client)
+	.java_client << p_java_client
+	_return _self
+_endmethod
+$

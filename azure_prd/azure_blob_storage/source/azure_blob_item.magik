@@ -1,0 +1,41 @@
+_package user
+$
+
+_pragma(classify_level=advanced, topic={storage})
+## Wraps the Java Azure Blob Storage listing item.
+def_slotted_exemplar(:azure_blob_item,
+	{
+		{:java_client, _unset}
+	}
+)
+$
+
+_pragma(classify_level=advanced, topic={storage})
+_method azure_blob_item.new(p_java_client)
+	## P_JAVA_CLIENT is an az_blob_item. Returns an azure_blob_item
+	## wrapper for that Java object.
+	_return _clone.init(p_java_client)
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={storage})
+_method azure_blob_item.name()
+	## Returns the blob name or hierarchy prefix as a string.
+	_return .java_client.get_name()
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={storage})
+_method azure_blob_item.is_prefix?()
+	## Returns _true when the item represents a hierarchy prefix,
+	## _false for a blob, or _unset when Azure provides no value.
+	_return .java_client.get_is_prefix()
+_endmethod
+$
+
+_pragma(classify_level=restricted, topic={storage})
+_private _method azure_blob_item.init(p_java_client)
+	.java_client << p_java_client
+	_return _self
+_endmethod
+$

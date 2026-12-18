@@ -1,0 +1,34 @@
+_package user
+$
+
+_pragma(classify_level=advanced, topic={storage})
+## Wraps an Azure Blob Storage blob client.
+def_slotted_exemplar(:azure_blob_client,
+	{
+		{:java_client, _unset}
+	}
+)
+$
+
+_pragma(classify_level=advanced, topic={storage})
+_method azure_blob_client.new(p_java_client)
+	## Wraps P_JAVA_CLIENT, an az_blob_client, in an azure_blob_client.
+	_return _clone.init(p_java_client)
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={storage})
+_method azure_blob_client.upload_from_file(p_file_path)
+	## Uploads the local file at P_FILE_PATH, a string, as a new block
+	## blob. Returns _unset on success. Java client errors are raised
+	## in Magik as java_error.
+	_return .java_client.upload_from_file(p_file_path)
+_endmethod
+$
+
+_pragma(classify_level=restricted, topic={storage})
+_private _method azure_blob_client.init(p_java_client)
+	.java_client << p_java_client
+	_return _self
+_endmethod
+$

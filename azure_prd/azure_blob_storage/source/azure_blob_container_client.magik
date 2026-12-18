@@ -1,0 +1,67 @@
+_package user
+$
+
+_pragma(classify_level=advanced, topic={storage})
+## Wraps an Azure Blob Storage container client.
+def_slotted_exemplar(:azure_blob_container_client,
+	{
+		{:java_client, _unset}
+	}
+)
+$
+
+_pragma(classify_level=advanced, topic={storage})
+_method azure_blob_container_client.new(p_java_client)
+	## Wraps P_JAVA_CLIENT, an az_blob_container_client, in an
+	## azure_blob_container_client. Use
+	## azure_blob_service_client.get_blob_container_client() to create it.
+	_return _clone.init(p_java_client)
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={storage})
+_method azure_blob_container_client.get_blob_client(p_blob_name)
+	## Returns an azure_blob_client for P_BLOB_NAME, a string.
+	## Java client errors are raised in Magik as java_error.
+	_local java_client << .java_client.get_blob_client(p_blob_name)
+	_return azure_blob_client.new(java_client)
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={storage})
+_method azure_blob_container_client.list_blobs()
+	## Returns a rope of azure_blob_item objects for the blobs in this
+	## container. All result pages are loaded before returning.
+	## Java client errors are raised in Magik as java_error.
+	_local java_items << .java_client.list_blobs()
+	_return _self.wrap_blob_items(java_items)
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={storage})
+_method azure_blob_container_client.list_blobs_by_hierarchy()
+	## Returns a rope of azure_blob_item objects for the top-level blobs and
+	## prefixes in this container, using "/" as the hierarchy delimiter.
+	## All result pages are loaded before returning. Java client errors
+	## are raised in Magik as java_error.
+	_local java_items << .java_client.list_blobs_by_hierarchy()
+	_return _self.wrap_blob_items(java_items)
+_endmethod
+$
+
+_pragma(classify_level=restricted, topic={storage})
+_private _method azure_blob_container_client.wrap_blob_items(p_java_items)
+	_local blob_items << rope.new()
+	_for java_item _over p_java_items.elements()
+		blob_items.add_last(azure_blob_item.new(java_item))
+	_endloop
+	_return blob_items
+_endmethod
+$
+
+_pragma(classify_level=restricted, topic={storage})
+_private _method azure_blob_container_client.init(p_java_client)
+	.java_client << p_java_client
+	_return _self
+_endmethod
+$
