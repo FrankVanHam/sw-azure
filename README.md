@@ -4,32 +4,81 @@ Smallworld Azure integration
 This repository contains tools for integrating Smallworld with Azure.
 The azure_prd product is the main Smallworld product to load. This product is tested in release 5.3.6.1
 
-<mark>At the moment only secret access to the key-vault is implemented.</mark><sub><br>Drop a message if you like other kinds of integration or better, fork the repo and add yourself.</sub>
+## Loading the product
+Load the product and modules in the normal Smallworld way:
+```
+smallworld_product.add_product("C:\Users\beheerder\Documents\GitHub\sw-azure\azure_prd")
+sw_module_manager.load_module(:azure_secret_client)
+```
 
+
+## Identity 
+Most, if not all, services in Azure require you to provide an identity to access the service.
+The module azure_credential provides tools for that.
+Three types are supported:
+* the system assigned managed identity of the virtual machine, app service, function app, cloud shell, or AKS environment on Azure.
+* a user assigned managed identity. This is typically used when the same identity is shared over multiple resources.
+* a developer managed identity. This is typically used during development when the user is working on a machine with no managed identity (like a local laptop)
+
+Typical use:
+### System Managed Identity
+prep: 
+* In Azure create a VM.
+* on the VM activate the system assigned managed identity
+```
+_global cred << azure_credential.new_with_managed_identity()
+```
+
+### User Managed Identity
+prep:
+* Create a user managed identity: id-sw-dev-gwc-001
+* note the client id: e.g. "4f4297be-ae63-49ed-86cf-ac98d953a158"
+* Add the user managed identity to the VM
+```
+cred << azure_credential.new_with_client_id("4f4297be-ae63-49ed-86cf-ac98d953a158")
+```
+
+### Developer Managed Identity (Default)
+The default identity uses a chain of different ways to retrieve the identity, including a System Managed Identity. That means that during development the developer can provide their own credentials and when deployed the system managed identity will be used.
+prep:
+* In Azure create a group e.g.: sg-sw-dev-smallworld-dev
+* Add yourself to that group
+* open command prompt
+* login using the Azure cli:
+1) "az login" or
+2) "az login --username johndoe@contoso.com --password VerySecret" or  
+3) "az login --help" for assistance
+* you can close the command prompt. The identity is stored in the windows session until you logoff
+
+```
+_global cred << azure_credential.new_with_default_identity()
+```
 
 ## Key-vault integration
-The module azure_secret_client contains a client implementation to acces key-vault secrets.
-The first step is create credentials. Two types are supported:
-* the system assigned managed_identity of the virtual machine, app service, function app, cloud shell, or AKS environment on Azure.
-* a user assigned managed identity enabled.
+The module azure_secret_client contains a client implementation to acces key-vault secrets. A client is linked to a keyvault.
 
-Next is to create client that accesses a vault by name. You then have access to the secrets in that vault that your credentials provides access to.
+### creating a demo keyvault
+prep:
+* add keyvault: e.g.: kv-sw-dev-gwc-001
+* Permission model: Azure role-based access control
+* Connectivity method: Public endpoint (all networks)
+* Use Access control (IAM) to assign role "Key Vault Administrator" to yourself
+* create a secret 'example-api-key' with value "AB1234567890YZ"
+
+assign access using Access Control (IAM):
+* for a system managed identity, assign that identity the role "Key Vault Secrets User"
+* for a user managed identity, assign that identity the role "Key Vault Secrets User"
+* for a developer, assign the development group the rol "Key Vault Secrets User"
 
 Example:
 ```
-# Load the product
-smallworld_product.load_product_definition("C:\Users\abc\source\repos\sw-azure\azure_prd")
-# load the module
-sw_module_manager.load_module(:azure_secret_client)
-
 # get the system assigned credentials of this virtual machine
-credentials << azure_credential.new_with_managed_identify()
-
-# create client to access the vault name "frankvaultnew"
-client << azure_secret_client.new(credentials, "frankvaultnew")
-
-# Get a secret from the vault
-secret << client.get_secret("DATABRICKS-CLIENT-SECRET")
+_global cred << azure_credential.new_with_managed_identity()
+# create client for the particular keyvault
+_global cl << azure_secret_client.new(cred, "kv-sw-dev-gwc-001")
+# get the secret
+_global sec << cl.get_secret("example-api-key")
+"AB1234567890YZ"
 ```
 
 ## development

@@ -1,2 +1,1 @@
-azure_credential
-azure_secret_client
+source/

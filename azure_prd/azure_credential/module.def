@@ -1,0 +1,7 @@
+azure_credential	1
+description
+	provides access to credentials in Azure
+end
+requires_java
+	com.fvh.sw.azure.support
+end

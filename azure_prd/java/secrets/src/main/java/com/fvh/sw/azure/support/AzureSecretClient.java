@@ -1,4 +1,4 @@
-package com.fvh.sw.azure.keyvault.secrets;
+package com.fvh.sw.azure.support;
 
 import java.util.ArrayList;
 

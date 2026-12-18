@@ -129,6 +129,7 @@
               javax.xml.transform,
               javax.security.cert,
               javax.security.auth.x500,
+              javax.xml.stream,
               javax.net.ssl
             </Import-Package>
             <_exportcontents>
@@ -188,7 +189,8 @@
               reactor.util.concurrent,
               reactor.util.context,
               reactor.util.function,
-              reactor.util.retry
+              reactor.util.retry,
+              reactor.netty.http.client.HttpClientSecure
             </_exportcontents>
           </instructions>
         </configuration>
