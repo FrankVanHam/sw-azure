@@ -36,7 +36,7 @@ _loop
 _endloop
 $
 
-sw_module_manager.load_module("azure_secret_client")
+sw_module_manager.load_module("azure_keyvault")
 $
 
 _global sec_client << azure_secret_client.new(cred, "kv-sw-dev-gwc-001")
@@ -58,4 +58,25 @@ _for item _over secs.fast_elements()
 _loop
     show(item[1], item[2])
 _endloop
+$
+
+
+_global cert_client << azure_certificate_client.new(cred, "kv-sw-dev-gwc-001")
+$
+
+cert_client.download_certificate("cert-sw-dev-001", "G:\output\cert-sw-dev-001.cer")
+$ 
+
+_global cert_content_type << sec_client.get_certificate_content_type("cert-sw-dev-001")
+$ 
+write("Certificate content type 001: ", cert_content_type)
+$
+write("Downloaded certificate: ", sec_client.download_certificate("cert-sw-dev-001", "G:\output", "cert-sw-dev-001"))
+$
+
+cert_content_type << sec_client.get_certificate_content_type("cert-sw-dev-002")
+$
+write("Certificate content type 002: ", cert_content_type)
+
+write("Downloaded certificate: ", sec_client.download_certificate("cert-sw-dev-002", "G:\output", "cert-sw-dev-002"))
 $

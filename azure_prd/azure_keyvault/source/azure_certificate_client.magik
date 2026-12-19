@@ -1,0 +1,36 @@
+_package user
+$
+
+_pragma(classify_level=advanced, topic={auth})
+## Azure client to access Key Vault certificates.
+def_slotted_exemplar(:azure_certificate_client,
+	{
+		{:java_client, _unset}
+	}
+)
+$
+
+_pragma(classify_level=advanced, topic={auth})
+_method azure_certificate_client.new(p_credential, p_vault_name)
+	## Returns a new certificate client for P_VAULT_NAME, a Key Vault name
+	## string, using P_CREDENTIAL, an azure_credential.
+	_return _clone.init(az_certificate_client.new(p_credential.java_credential, p_vault_name))
+_endmethod
+$
+
+_pragma(classify_level=restricted, topic={auth})
+_private _method azure_certificate_client.init(p_java_client)
+	## Initialises the Java client and returns _self.
+	.java_client << p_java_client
+	_return _self
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={auth})
+_method azure_certificate_client.download_certificate(p_name, p_file_name)
+	## Downloads the public X.509 certificate (.cer file) named by the string P_NAME to
+	## P_FILE_NAME, a local path string. Overwrites an existing file.
+	## Java and file errors propagate.
+	_return .java_client.download_certificate(p_name, p_file_name)
+_endmethod
+$

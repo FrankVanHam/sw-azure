@@ -1,6 +1,11 @@
 package com.fvh.sw.azure.support;
 
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Base64;
 
 import com.azure.security.keyvault.secrets.SecretClient;
 import com.azure.security.keyvault.secrets.SecretClientBuilder;
@@ -72,5 +77,43 @@ public class AzureSecretClient {
 		 list.add(new Object[] {mName, mVersion});
 	 }
 	 return list.toArray();
+	}
+
+	// Download Full Certificate + Private Key
+	@MagikMethod("download_certificate()")
+	public final Object downloadCertificate(Object oName, Object oDirectory, Object oFileName) throws IOException {
+		var name = MagikInteropUtils.fromMagikString(oName);
+		var directory = MagikInteropUtils.fromMagikString(oDirectory);
+		var fileName = MagikInteropUtils.fromMagikString(oFileName);
+		var fileNamePath = Path.of(fileName);
+		if (fileName.isEmpty() || fileNamePath.getRoot() != null || fileNamePath.getNameCount() != 1
+				|| ".".equals(fileName) || "..".equals(fileName)) {
+			throw new IllegalArgumentException("File name must be a single name without a directory");
+		}
+
+		var secret = _secretClient.getSecret(name);
+		String contentType = secret.getProperties().getContentType();
+		String secretValue = secret.getValue();
+		Path writtenPath;
+
+		if ("application/x-pkcs12".equalsIgnoreCase(contentType)) {
+			fileName += ".pfx";
+			writtenPath = Files.write(Path.of(directory).resolve(fileName), Base64.getDecoder().decode(secretValue));
+		} else if ("application/x-pem-file".equalsIgnoreCase(contentType)) {
+			fileName += ".pem";
+			writtenPath = Files.writeString(Path.of(directory).resolve(fileName), secretValue, StandardCharsets.UTF_8);
+		} else {
+			throw new IllegalArgumentException("Unsupported certificate content type: " + contentType);
+		}
+		return MagikInteropUtils.toMagikString(writtenPath.toString());
+	}
+
+		// Return the content type of the certificate stored at name oName
+	@MagikMethod("get_certificate_content_type()")
+	public final Object getCertificateContentType(Object oName) {
+		var name = MagikInteropUtils.fromMagikString(oName);
+		KeyVaultSecret secret = _secretClient.getSecret(name);
+		String contentType = secret.getProperties().getContentType();
+		return MagikInteropUtils.toMagikString(contentType);
 	}
 }
