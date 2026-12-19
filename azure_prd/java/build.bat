@@ -1,7 +1,7 @@
 REM Set Java and Maven according to your own environment.
 
-CD secrets_core
+CD azure_core
 CALL mvn clean install dependency:copy-dependencies
-CD ..\secrets
+CD ..\azure
 CALL mvn clean install
 CD ..

@@ -18,3 +18,5 @@ buildNumber.properties
 *.txt~
 *.magik~
 *.def~
+.github/skills/
+sw-azure.code-workspace
