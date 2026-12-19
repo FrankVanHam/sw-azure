@@ -1,6 +1,6 @@
-azure_secret_client	1
+azure_keyvault	1
 description
-	reads a secret from Azure key vault
+	provides access to Azure Key Vault secrets and certificates
 end
 requires
 	azure_credential

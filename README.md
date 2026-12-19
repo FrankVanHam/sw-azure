@@ -8,7 +8,7 @@ The azure_prd product is the main Smallworld product to load. This product is te
 Load the product and modules in the normal Smallworld way:
 ```
 smallworld_product.add_product("C:\Users\beheerder\Documents\GitHub\sw-azure\azure_prd")
-sw_module_manager.load_module(:azure_secret_client)
+sw_module_manager.load_module(:azure_keyvault)
 ```
 
 
@@ -55,7 +55,7 @@ _global cred << azure_credential.new_with_default_identity()
 ```
 
 ## Key-vault integration
-The module azure_secret_client contains a client implementation to acces key-vault secrets. A client is linked to a keyvault.
+The module azure_keyvault contains clients for Key Vault secrets and certificates. A client is linked to a key vault.
 
 ### creating a demo keyvault
 prep:
@@ -79,6 +79,31 @@ _global cl << azure_secret_client.new(cred, "kv-sw-dev-gwc-001")
 # get the secret
 _global sec << cl.get_secret("example-api-key")
 "AB1234567890YZ"
+```
+
+### Certificates
+Load `azure_keyvault` to download a public certificate:
+
+```
+sw_module_manager.load_module(:azure_keyvault)
+_global cert_client << azure_certificate_client.new(cred, "kv-sw-dev-gwc-001")
+cert_client.download_certificate("example-certificate", "C:\temp\certificate.cer")
+```
+
+The credential needs permission to read certificates. The download overwrites
+an existing file.
+
+The `azure_secret_client` can also inspect and download a certificate's
+associated secret using `get_certificate_content_type(name)` and
+`download_certificate(name, directory, file_name)`. Supply a file name without
+an extension; the download returns the path including the directory and the
+`.pfx` or `.pem` extension, according to the secret's content type. This
+requires permission to read secrets. PKCS#12 and PEM secrets may contain
+private keys; protect the downloaded file. The download overwrites an existing file and raises an error
+for unsupported content types.
+
+```
+_global saved_name << cl.download_certificate("example-certificate", "C:\temp", "certificate")
 ```
 
 ## development
