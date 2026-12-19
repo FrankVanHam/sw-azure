@@ -1,0 +1,61 @@
+_package user
+$
+
+smallworld_product.add_product("C:\Users\507636\source\repos\sw-azure\azure_prd")
+$
+
+sw_module_manager.load_module("azure_blob_storage")
+$
+
+_global cred << azure_credential.new_with_default_identity()
+$
+
+_global blob_service_client << azure_blob_service_client.new(cred, "stswdevgwc001")
+$
+
+_global blob_container_client << blob_service_client.get_blob_container_client("images")
+$
+
+_global blob_list << blob_container_client.list_blobs_by_hierarchy()
+$
+
+write("Listing the all the items in container. Note that the 'schade/' item is a prefix?() = directory")
+_for item _over blob_list.fast_elements()
+_loop 
+    show(item.name(), item.is_prefix?())
+_endloop 
+$
+
+_global schade_blob_list << blob_container_client.list_blobs_by_hierarchy("schade")
+$
+
+write("Listing  all the items in the schade directory in container")
+_for item _over schade_blob_list.fast_elements()
+_loop
+    show(item.name(), item.is_prefix?())
+_endloop
+$
+
+sw_module_manager.load_module("azure_secret_client")
+$
+
+_global sec_client << azure_secret_client.new(cred, "kv-sw-dev-gwc-001")
+$
+
+_global sec << sec_client.get_secret("Example-api-key")
+$
+
+write("secret ", sec)
+$
+
+_global secs << sec_client.list_secrets()
+$
+
+write("Listing all the secrets and versions in the keyvault")
+$
+
+_for item _over secs.fast_elements()
+_loop
+    show(item[1], item[2])
+_endloop
+$

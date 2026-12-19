@@ -28,4 +28,10 @@ public class AzureBlobClient {
 		var filePath = MagikInteropUtils.fromMagikString(oFilePath);
 		_blobClient.uploadFromFile(filePath);
 	}
+
+	@MagikMethod("download_to_file()")
+	public final void downloadToFile(Object oFilePath) {
+		var filePath = MagikInteropUtils.fromMagikString(oFilePath);
+		_blobClient.downloadToFile(filePath);
+	}
 }

@@ -38,6 +38,10 @@
       <artifactId>azure-security-keyvault-secrets</artifactId>
     </dependency>
     <dependency>
+        <groupId>com.azure</groupId>
+        <artifactId>azure-security-keyvault-certificates</artifactId>
+    </dependency>
+    <dependency>
     <groupId>com.azure</groupId>
     <artifactId>azure-storage-blob</artifactId>
     </dependency>
@@ -143,6 +147,7 @@
               javax.security.cert,
               javax.security.auth.x500,
               javax.xml.stream,
+              javax.xml.namespace,
               javax.net.ssl
             </Import-Package>
             <_exportcontents>

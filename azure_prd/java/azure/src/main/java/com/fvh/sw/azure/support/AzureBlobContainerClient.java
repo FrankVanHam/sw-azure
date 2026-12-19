@@ -9,7 +9,9 @@ import com.gesmallworld.magik.commons.interop.annotations.ExemplarInstance;
 import com.gesmallworld.magik.commons.interop.annotations.MagikExemplar;
 import com.gesmallworld.magik.commons.interop.annotations.MagikMethod;
 import com.gesmallworld.magik.commons.interop.annotations.Name;
+import com.gesmallworld.magik.commons.interop.annotations.Optional;
 import com.gesmallworld.magik.interop.MagikInteropUtils;
+import com.gesmallworld.magik.interop.MagikVectorUtils;
 
 /**
  * Wraps an Azure Blob Storage container client.
@@ -34,20 +36,28 @@ public class AzureBlobContainerClient {
 	}
 
 	@MagikMethod("list_blobs()")
-	public final Object[] listBlobs() {
+	public final Object listBlobs() {
 		return wrapBlobItems(_blobContainerClient.listBlobs());
 	}
 
 	@MagikMethod("list_blobs_by_hierarchy()")
-	public final Object[] listBlobsByHierarchy() {
-		return wrapBlobItems(_blobContainerClient.listBlobsByHierarchy(""));
+	public final Object listBlobsByHierarchy(@Optional Object oDirectory) {
+		var directory = MagikInteropUtils.fromMagikString(oDirectory, "");
+		if (!directory.isEmpty() && !directory.endsWith("/")) {
+			directory += "/";
+		}
+		return wrapBlobItems(_blobContainerClient.listBlobsByHierarchy(directory));
 	}
 
-	private Object[] wrapBlobItems(Iterable<BlobItem> blobItems) {
+	public final Object listBlobsByHierarchy() {
+		return listBlobsByHierarchy(null);
+	}
+
+	private Object wrapBlobItems(Iterable<BlobItem> blobItems) {
 		List<AzureBlobItem> items = new ArrayList<>();
 		for (BlobItem blobItem : blobItems) {
 			items.add(new AzureBlobItem(blobItem));
 		}
-		return items.toArray();
+		return MagikVectorUtils.createMagikVector(items.toArray());
 	}
 }
