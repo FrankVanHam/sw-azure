@@ -1,7 +1,7 @@
 _package user
 $
 
-smallworld_product.add_product("C:\Users\507636\source\repos\sw-azure\azure_prd")
+smallworld_product.add_product("C:\Users\beheerder\Documents\GitHub\sw-azure\azure_prd")
 $
 
 sw_module_manager.load_module("azure_blob_storage")
@@ -64,19 +64,19 @@ $
 _global cert_client << azure_certificate_client.new(cred, "kv-sw-dev-gwc-001")
 $
 
-cert_client.download_certificate("cert-sw-dev-001", "G:\output\cert-sw-dev-001.cer")
+cert_client.download_certificate("cert-sw-dev-001", "C:\Users\beheerder\Documents\cert-sw-dev-001.cer")
 $ 
 
 _global cert_content_type << sec_client.get_certificate_content_type("cert-sw-dev-001")
 $ 
 write("Certificate content type 001: ", cert_content_type)
 $
-write("Downloaded certificate: ", sec_client.download_certificate("cert-sw-dev-001", "G:\output", "cert-sw-dev-001"))
+write("Downloaded certificate: ", sec_client.download_certificate("cert-sw-dev-001", "C:\Users\beheerder\Documents", "cert-sw-dev-001"))
 $
 
 cert_content_type << sec_client.get_certificate_content_type("cert-sw-dev-002")
 $
 write("Certificate content type 002: ", cert_content_type)
 
-write("Downloaded certificate: ", sec_client.download_certificate("cert-sw-dev-002", "G:\output", "cert-sw-dev-002"))
+write("Downloaded certificate: ", sec_client.download_certificate("cert-sw-dev-002", "C:\Users\beheerder\Documents", "cert-sw-dev-002"))
 $

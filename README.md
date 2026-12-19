@@ -82,7 +82,14 @@ _global sec << cl.get_secret("example-api-key")
 ```
 
 ### Certificates
-Load `azure_keyvault` to download a public certificate:
+prep:
+* create two self-signed certificate (as an example) with PKCS #12 and PEM as Content Type. Name them kv-sw-dev-gwc-001, kv-sw-dev-gwc-002.
+assign access using Access Control (IAM):
+* for a system managed identity, assign that identity the role "Key Vault Certificate User"
+* for a user managed identity, assign that identity the role "Key Vault Certificate User"
+* for a developer, assign the development group the rol "Key Vault Certificate User"
+
+Load module `azure_keyvault` to download a public certificate:
 
 ```
 sw_module_manager.load_module(:azure_keyvault)
