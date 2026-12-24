@@ -1,0 +1,77 @@
+package com.fvh.sw.azure.support;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
+
+import java.nio.file.Path;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.ServiceLoader;
+import java.util.Set;
+import java.util.jar.JarFile;
+import java.util.stream.Collectors;
+
+import org.junit.Test;
+import org.osgi.framework.Bundle;
+import org.osgi.framework.Constants;
+import org.osgi.framework.launch.Framework;
+import org.osgi.framework.launch.FrameworkFactory;
+import org.osgi.framework.wiring.BundleWiring;
+import org.osgi.framework.wiring.FrameworkWiring;
+
+public class BundleIT {
+	@Test
+	public void interopScanAndEngineDelegation() throws Exception {
+		Path interopJar = Path.of(System.getProperty("interop.bundle")).toAbsolutePath();
+		Path engineJar = Path.of(System.getProperty("engine.bundle")).toAbsolutePath();
+		try (JarFile jar = new JarFile(interopJar.toFile())) {
+			assertFalse(jar.stream().anyMatch(entry -> entry.getName().endsWith(".jar")
+				|| entry.getName().endsWith("module-info.class")));
+		}
+
+		Map<String, String> config = new HashMap<>();
+		config.put(Constants.FRAMEWORK_STORAGE, Path.of("target", "osgi-test-cache").toAbsolutePath().toString());
+		config.put(Constants.FRAMEWORK_STORAGE_CLEAN, Constants.FRAMEWORK_STORAGE_CLEAN_ONFIRSTINIT);
+		config.put(Constants.FRAMEWORK_SYSTEMPACKAGES_EXTRA,
+			"com.gesmallworld.magik.interop;version=1.0.0,"
+			+ "com.gesmallworld.magik.commons.interop.annotations;version=1.0.0");
+		Framework framework = ServiceLoader.load(FrameworkFactory.class).findFirst().orElseThrow().newFramework(config);
+		framework.start();
+		try {
+			Bundle engine = framework.getBundleContext().installBundle(engineJar.toUri().toString());
+			Bundle interop = framework.getBundleContext().installBundle(interopJar.toUri().toString());
+			assertTrue(framework.adapt(FrameworkWiring.class).resolveBundles(List.of(engine, interop)));
+			BundleWiring wiring = interop.adapt(BundleWiring.class);
+			Set<String> classes = wiring.listResources("/", "*.class",
+				BundleWiring.LISTRESOURCES_LOCAL | BundleWiring.LISTRESOURCES_RECURSE).stream()
+				.collect(Collectors.toSet());
+			assertEquals(Set.of(
+				"com/fvh/sw/azure/support/AzureBlobClient.class",
+				"com/fvh/sw/azure/support/AzureBlobContainerClient.class",
+				"com/fvh/sw/azure/support/AzureBlobItem.class",
+				"com/fvh/sw/azure/support/AzureBlobServiceClient.class",
+				"com/fvh/sw/azure/support/AzureCertificateClient.class",
+				"com/fvh/sw/azure/support/AzureCredential.class",
+				"com/fvh/sw/azure/support/AzureSecretClient.class"), classes);
+			for (String path : classes) {
+				Class.forName(path.substring(0, path.length() - 6).replace('/', '.'), false, wiring.getClassLoader());
+			}
+			Class<?> credential = interop.loadClass("com.fvh.sw.azure.support.AzureCredential");
+			assertNotNull(credential.getMethod("_newWithManagedIdentity", Object.class).invoke(null, new Object()));
+			Class<?> credentialEngine = engine.loadClass("com.fvh.sw.azure.engine.AzureCredentialEngine");
+			Object engineCredential = credentialEngine.getMethod("managedIdentity").invoke(null);
+			for (String name : List.of("AzureSecretClientEngine", "AzureCertificateClientEngine",
+					"AzureBlobServiceClientEngine")) {
+				Class<?> clientEngine = engine.loadClass("com.fvh.sw.azure.engine." + name);
+				assertNotNull(clientEngine.getMethod("create", credentialEngine, String.class)
+					.invoke(null, engineCredential, "example"));
+			}
+		} finally {
+			framework.stop();
+			framework.waitForStop(10000);
+		}
+	}
+}

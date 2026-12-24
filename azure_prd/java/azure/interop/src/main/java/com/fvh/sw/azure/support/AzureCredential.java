@@ -1,0 +1,48 @@
+package com.fvh.sw.azure.support;
+
+import com.fvh.sw.azure.engine.AzureCredentialEngine;
+import com.gesmallworld.magik.commons.interop.annotations.ExemplarInstance;
+import com.gesmallworld.magik.commons.interop.annotations.MagikExemplar;
+import com.gesmallworld.magik.commons.interop.annotations.MagikMethod;
+import com.gesmallworld.magik.commons.interop.annotations.Name;
+import com.gesmallworld.magik.interop.MagikInteropUtils;
+
+/**
+ * The Credential to establish identity. 
+ */
+@MagikExemplar(@Name("az_credential"))
+public class AzureCredential {
+	private final AzureCredentialEngine _credential;
+	
+	AzureCredential(AzureCredentialEngine credential) {
+		_credential = credential;
+	}
+
+	@ExemplarInstance
+	public static AzureCredential initialiseExemplar() {
+		return new AzureCredential(null);
+	}
+	
+	AzureCredentialEngine getCredential() {
+		return _credential;
+	}	
+
+	// This method returns a new managed identity azure credential
+	@MagikMethod("new_with_managed_identity()")
+	public static AzureCredential _newWithManagedIdentity(Object self) {
+		return new AzureCredential(AzureCredentialEngine.managedIdentity());
+	}
+
+	// This method returns a new default identity azure credential
+	@MagikMethod("new_with_default_identity()")
+	public static AzureCredential _newWithDefaultIdentity(Object self) {
+		return new AzureCredential(AzureCredentialEngine.defaultIdentity());
+	}
+	
+	// This method returns a new azure credential based on client-id
+	@MagikMethod("new_with_client_id()")
+	public static AzureCredential _newWithClientId(Object self, Object oID) {
+		var ID = MagikInteropUtils.fromMagikString(oID);
+		return new AzureCredential(AzureCredentialEngine.managedIdentity(ID));
+	}
+}
