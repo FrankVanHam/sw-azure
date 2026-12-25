@@ -134,5 +134,7 @@ The methods may generate logging information on the prompt. If you need to surpr
 '''mvn install:install-file -Dfile=C:\Applications\Smallworld\5.3.6.1\electric_office\core\libs\com.gesmallworld.magik.interop-5.3.6.1-80.jar -DgroupId=sw.magik.local -DartifactId=interop -Dversion=5.3.6.1-80 -Dpackaging=jar'''
 - Install the Smallworld common java file in the local maven repository. As example:
 '''mvn install:install-file -Dfile=C:\Applications\Smallworld\5.3.6.1\electric_office\core\libs\com.gesmallworld.magik.commons-5.3.6.1-80.jar -DgroupId=sw.magik.local -DartifactId=commons -Dversion=5.3.6.1-80 -Dpackaging=jar'''
-- Keep the trailing `*` in the bundle plugin's `Import-Package` instruction so required Java package imports are also detected automatically.
-- Run `build.bat` in `azure_prd\java\markdown` to build the JAR and copy it and all the runtime dependency JARs into `azure_prd\libs`.
+- The Smallworld commons and interop bundles are provided by the target installation. Azure's optional OS broker and Jackson XML mapper are not bundled; those features require their respective providers.
+- Close Smallworld sessions using the product before rebuilding. Run `build.bat` in `azure_prd\java` to build and copy both `support-1.0.0.jar` and `support-engine-1.0.0.jar` into `azure_prd\libs`. The support bundle contains the Magik wrappers; the engine bundle contains the Azure dependencies.
+- Deploy both bundles together. The existing modules continue to require `com.fvh.sw.azure.support`; OSGi resolves the engine through its package import. Keep obsolete versions and loose dependency JARs outside the scanned `libs` directory.
+- After restarting Smallworld, load the Azure modules and exercise the credential, Key Vault and Blob Storage operations used by your application.
