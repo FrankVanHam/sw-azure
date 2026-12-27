@@ -1,0 +1,11 @@
+azure_apim	1
+description
+	provides access to Azure API Management resources
+end
+requires
+	azure_credential
+end
+requires_java
+	com.fvh.sw.azure.support
+	com.gesmallworld.magik.http
+end

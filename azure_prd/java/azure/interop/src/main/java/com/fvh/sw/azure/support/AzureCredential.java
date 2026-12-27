@@ -2,8 +2,11 @@ package com.fvh.sw.azure.support;
 
 import com.fvh.sw.azure.engine.AzureCredentialEngine;
 import com.gesmallworld.magik.commons.interop.annotations.ExemplarInstance;
+import com.gesmallworld.magik.commons.interop.annotations.MagikDocumentation;
 import com.gesmallworld.magik.commons.interop.annotations.MagikExemplar;
 import com.gesmallworld.magik.commons.interop.annotations.MagikMethod;
+import com.gesmallworld.magik.commons.interop.annotations.MagikPragma;
+import com.gesmallworld.magik.commons.interop.annotations.MagikPragma.ClassifyLevel;
 import com.gesmallworld.magik.commons.interop.annotations.Name;
 import com.gesmallworld.magik.interop.MagikInteropUtils;
 
@@ -44,5 +47,16 @@ public class AzureCredential {
 	public static AzureCredential _newWithClientId(Object self, Object oID) {
 		var ID = MagikInteropUtils.fromMagikString(oID);
 		return new AzureCredential(AzureCredentialEngine.managedIdentity(ID));
+	}
+
+	@MagikMethod("get_access_token()")
+	@MagikPragma(classifyLevel = ClassifyLevel.ADVANCED, topics = {"auth"})
+	@MagikDocumentation(documentation = "Requests an access token for the API identified by API_RESOURCE, "
+		+ "an Application ID URI. The /.default scope is appended to the URI. Returns the access-token string; "
+		+ "authentication failures are raised as java_error.")
+	public final Object getAccessToken(Object oApiResource) {
+		var apiResource = MagikInteropUtils.fromMagikString(oApiResource);
+		var accessToken = _credential.getAccessToken(apiResource);
+		return MagikInteropUtils.toMagikString(accessToken);
 	}
 }

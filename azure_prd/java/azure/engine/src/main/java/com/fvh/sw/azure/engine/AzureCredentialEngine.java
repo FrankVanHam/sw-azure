@@ -1,6 +1,8 @@
 package com.fvh.sw.azure.engine;
 
 import com.azure.core.credential.TokenCredential;
+import com.azure.core.credential.AccessToken;
+import com.azure.core.credential.TokenRequestContext;
 import com.azure.identity.DefaultAzureCredentialBuilder;
 import com.azure.identity.ManagedIdentityCredentialBuilder;
 
@@ -25,5 +27,14 @@ public class AzureCredentialEngine {
 
 	public static AzureCredentialEngine managedIdentity(String clientId) {
 		return new AzureCredentialEngine(new ManagedIdentityCredentialBuilder().clientId(clientId).build());
+	}
+
+	public String getAccessToken(String apiResource) {
+		AccessToken token = credential.getToken(
+			new TokenRequestContext().addScopes(apiResource + "/.default")).block();
+		if (token == null) {
+			throw new IllegalStateException("Could not obtain token");
+		}
+		return token.getToken();
 	}
 }

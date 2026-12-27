@@ -31,6 +31,7 @@ _private _method azure_smoke_test.init()
 		"C:\Users\frnkv\Documents\GitHub\sw-azure\azure_prd")
 	sw_module_manager.load_module("azure_blob_storage")
 	sw_module_manager.load_module("azure_keyvault")
+	sw_module_manager.load_module("azure_apim")
 
 	.credential << azure_credential.new_with_default_identity()
 	.secret_client << azure_secret_client.new(
@@ -50,6 +51,7 @@ _method azure_smoke_test.run()
 	_self.run_blob_storage_tests("stswdevpubblobgwc001")
 	#_self.run_blob_storage_tests("stswdevprivblobgwc001")
 	_self.run_key_vault_tests()
+	_self.run_apim_tests()
 	_return _unset
 _endmethod
 $
@@ -314,4 +316,25 @@ _private _method azure_smoke_test.show_blob_listing(p_items)
 _endmethod
 $
 
+_method azure_smoke_test.run_apim_tests()
+	## Runs the APIM smoke-test group. There is an azure demo function available
+	## to use for testing access
+
+	# First a simple test retrieving a secret from Key Vault and using it to call the APIM endpoint
+	_local subscription_id << .secret_client.get_secret("subs-calculate")
+	_local api_resource << "api://83b35f89-26d3-4806-8958-206af45ce186"
+	_local accessToken << .credential.get_access_token(api_resource)
+
+	_local hses << http.new("https://apim-sw-dev-gwc-01.azure-api.net/calculator/Calculate?a=1&b=1&operation=add")
+	_local json_string << hses.get({"Ocp-Apim-Subscription-Key", subscription_id, "Authorization", "Bearer "+ accessToken})
+	_local json << json_decoder.new().parse_string(json_string)
+	_if json[:result] <> 2
+	_then
+		condition.raise(
+			:error,
+			:string,
+			"The APIM smoke test failed. Expected result 2, got " + json[:result])
+	_endif
+_endmethod
+$
 
