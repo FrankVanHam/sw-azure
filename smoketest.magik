@@ -1,82 +1,317 @@
 _package user
 $
 
-smallworld_product.add_product("C:\Users\beheerder\Documents\GitHub\sw-azure\azure_prd")
+_pragma(classify_level=restricted, topic={testing})
+## Runs repeatable smoke tests against the Azure storage account and Key Vault.
+## Test methods can also be called individually on the created instance.
+def_slotted_exemplar(:azure_smoke_test,
+	{
+		{:credential, _unset},
+		{:secret_client, _unset},
+		{:certificate_client, _unset}
+	}
+)
 $
 
-sw_module_manager.load_module("azure_blob_storage")
+#_global smoke_test << azure_smoke_test.new()
+#$
+#smoke_test.run()
+#$
+
+_pragma(classify_level=restricted, topic={testing})
+_method azure_smoke_test.new()
+	## Returns a configured smoke-test runner.
+	_return _clone.init()
+_endmethod
 $
 
-_global cred << azure_credential.new_with_default_identity()
+_pragma(classify_level=restricted, topic={testing})
+_private _method azure_smoke_test.init()
+	smallworld_product.add_product(
+		"C:\Users\frnkv\Documents\GitHub\sw-azure\azure_prd")
+	sw_module_manager.load_module("azure_blob_storage")
+	sw_module_manager.load_module("azure_keyvault")
+
+	.credential << azure_credential.new_with_default_identity()
+	.secret_client << azure_secret_client.new(
+		.credential,
+		"kv-sw-dev-gwc-001")
+	.certificate_client << azure_certificate_client.new(
+		.credential,
+		"kv-sw-dev-gwc-001")
+	_return _self
+_endmethod
 $
 
-_global blob_service_client << azure_blob_service_client.new(cred, "stswdevgwc001")
+_pragma(classify_level=restricted, topic={testing})
+_method azure_smoke_test.run()
+	## Runs the blob-storage and Key Vault smoke-test groups.
+	## Returns _unset on success; test conditions propagate on failure.
+	_self.run_blob_storage_tests("stswdevpubblobgwc001")
+	#_self.run_blob_storage_tests("stswdevprivblobgwc001")
+	_self.run_key_vault_tests()
+	_return _unset
+_endmethod
 $
 
-_global blob_container_client << blob_service_client.get_blob_container_client("images")
+_method azure_smoke_test.run_private_blob_storage_tests()
+	## Runs the blob-storage smoke-test group against the private storage account.
+	## Returns _unset on success; test conditions propagate on failure.
+	_self.run_blob_storage_tests("stswdevprivblobgwc001")
+	_return _unset
+_endmethod
 $
 
-_global blob_list << blob_container_client.list_blobs_by_hierarchy()
+_pragma(classify_level=restricted, topic={testing})
+_method azure_smoke_test.run_blob_storage_tests(p_storage_account)
+	## Runs all blob-storage tests against P_STORAGE_ACCOUNT, an Azure
+	## storage account name string.
+	_self.test_root_blob_upload_delete(p_storage_account)
+	_self.test_child_blob_upload_delete_and_listing(p_storage_account)
+	_self.test_blob_hierarchy_listing(p_storage_account)
+	_return _unset
+_endmethod
 $
 
-write("Listing the all the items in container. Note that the 'schade/' item is a prefix?() = directory")
-_for item _over blob_list.fast_elements()
-_loop 
-    show(item.name(), item.is_prefix?())
-_endloop 
+_pragma(classify_level=restricted, topic={testing})
+_method azure_smoke_test.run_key_vault_tests()
+	## Runs the Key Vault secret and certificate tests.
+	_self.test_secret_access()
+	_self.test_certificate_downloads()
+	_return _unset
+_endmethod
 $
 
-_global schade_blob_list << blob_container_client.list_blobs_by_hierarchy("schade")
+_pragma(classify_level=restricted, topic={testing})
+_method azure_smoke_test.test_root_blob_upload_delete(p_storage_account)
+	## Uploads README.md to the container root, verifies it, then deletes it.
+	## P_STORAGE_ACCOUNT is the Azure storage account name string.
+	_local blob_container_client << _self.new_blob_container_client(
+		p_storage_account)
+	_local blob_client << blob_container_client.get_blob_client("README.md")
+	blob_client.upload_from_file(
+		"C:\Users\frnkv\Documents\GitHub\sw-azure\README.md")
+
+	_if blob_client.exists().not
+	_then
+		condition.raise(
+			:error,
+			:string,
+			"The uploaded README.md should exist")
+	_endif
+
+	blob_client.delete()
+	_if blob_client.exists()
+	_then
+		condition.raise(
+			:error,
+			:string,
+			"The uploaded README.md was not deleted as required")
+	_endif
+	_return _unset
+_endmethod
 $
 
-write("Listing  all the items in the schade directory in container")
-_for item _over schade_blob_list.fast_elements()
-_loop
-    show(item.name(), item.is_prefix?())
-_endloop
+_pragma(classify_level=restricted, topic={testing})
+_method azure_smoke_test.test_child_blob_upload_delete_and_listing(
+	p_storage_account)
+	## Uploads child/README.md, verifies its listing, then deletes it.
+	## P_STORAGE_ACCOUNT is the Azure storage account name string.
+	_local blob_container_client << _self.new_blob_container_client(
+		p_storage_account)
+	_local blob_client << blob_container_client.get_blob_client(
+		"child/README.md")
+	blob_client.upload_from_file(
+		"C:\Users\frnkv\Documents\GitHub\sw-azure\README.md")
+
+	_if blob_client.exists().not
+	_then
+		condition.raise(
+			:error,
+			:string,
+			"The uploaded child/README.md should exist")
+	_endif
+
+	_local root_items << blob_container_client.list_blobs_by_hierarchy()
+	_self.show_blob_listing(root_items)
+	_if _self.listing_contains?(root_items, "child/", _true).not
+	_then
+		condition.raise(
+			:error,
+			:string,
+			"The child/ directory should be listed as a prefix")
+	_endif
+
+	_local child_items << blob_container_client.list_blobs_by_hierarchy(
+		"child")
+	_self.show_blob_listing(child_items)
+	_if _self.listing_contains?(
+		child_items,
+		"child/README.md",
+		_false).not
+	_then
+		condition.raise(
+			:error,
+			:string,
+			"The uploaded child/README.md should be listed as a blob")
+	_endif
+
+	blob_client.delete()
+	_if blob_client.exists()
+	_then
+		condition.raise(
+			:error,
+			:string,
+			"The uploaded child/README.md was not deleted as required")
+	_endif
+	_return _unset
+_endmethod
 $
 
-sw_module_manager.load_module("azure_keyvault")
+_pragma(classify_level=restricted, topic={testing})
+_method azure_smoke_test.test_nested_directory_creation(p_storage_account)
+	## Creates the nested virtual directory and verifies its placeholder blob.
+	## P_STORAGE_ACCOUNT is the Azure storage account name string.
+	_local blob_container_client << _self.new_blob_container_client(
+		p_storage_account)
+	blob_container_client.create_directory(
+		"child/grandchild/grandgrandchild/")
+	_local keep_blob << blob_container_client.get_blob_client(
+		"child/grandchild/grandgrandchild/.keep")
+	_if keep_blob.exists().not
+	_then
+		condition.raise(
+			:error,
+			:string,
+			"The nested directory placeholder blob should exist")
+	_endif
+	_return _unset
+_endmethod
 $
 
-_global sec_client << azure_secret_client.new(cred, "kv-sw-dev-gwc-001")
+_pragma(classify_level=restricted, topic={testing})
+_method azure_smoke_test.test_blob_hierarchy_listing(p_storage_account)
+	## Verifies that the root and child listings expose nested prefixes.
+	## P_STORAGE_ACCOUNT is the Azure storage account name string.
+	_self.test_nested_directory_creation(p_storage_account)
+	_local blob_container_client << _self.new_blob_container_client(
+		p_storage_account)
+
+	_local root_items << blob_container_client.list_blobs_by_hierarchy()
+	_self.show_blob_listing(root_items)
+	_if _self.listing_contains?(root_items, "child/", _true).not
+	_then
+		condition.raise(
+			:error,
+			:string,
+			"The nested directory should be listed under child/")
+	_endif
+
+	_local child_items << blob_container_client.list_blobs_by_hierarchy(
+		"child")
+	_self.show_blob_listing(child_items)
+	_if _self.listing_contains?(
+		child_items,
+		"child/grandchild/",
+		_true).not
+	_then
+		condition.raise(
+			:error,
+			:string,
+			"The grandchild directory should be listed as a prefix")
+	_endif
+	_return _unset
+_endmethod
 $
 
-_global sec << sec_client.get_secret("Example-api-key")
+_pragma(classify_level=restricted, topic={testing})
+_method azure_smoke_test.test_secret_access()
+	## Reads the example secret and verifies it appears in the secret listing.
+	.secret_client.get_secret("Example-api-key")
+	write("Listing all the secrets and versions in the key vault")
+	_local secrets << .secret_client.list_secrets()
+	_local found_secret? << _false
+	_for secret _over secrets.fast_elements()
+	_loop
+		show(secret[1], secret[2])
+		_if secret[1] = "example-api-key"
+		_then
+			found_secret? << _true
+		_endif
+	_endloop
+	_if found_secret?.not
+	_then
+		condition.raise(
+			:error,
+			:string,
+			"Example-api-key should be present in the secret listing")
+	_endif
+	_return _unset
+_endmethod
 $
 
-write("secret ", sec)
+_pragma(classify_level=restricted, topic={testing})
+_method azure_smoke_test.test_certificate_downloads()
+	## Checks certificate content types and downloads both certificate formats.
+	_local cert_content_type << .secret_client.get_certificate_content_type(
+		"cert-sw-dev-001")
+	write("Certificate content type 001: ", cert_content_type)
+	.certificate_client.download_certificate(
+		"cert-sw-dev-001",
+		"C:\Users\frnkv\Documents\cert-sw-dev-001.cer")
+	write(
+		"Downloaded certificate: ",
+		.secret_client.download_certificate(
+			"cert-sw-dev-001",
+			"C:\Users\frnkv\Documents",
+			"cert-sw-dev-001"))
+
+	cert_content_type << .secret_client.get_certificate_content_type(
+		"cert-sw-dev-002")
+	write("Certificate content type 002: ", cert_content_type)
+	write(
+		"Downloaded certificate: ",
+		.secret_client.download_certificate(
+			"cert-sw-dev-002",
+			"C:\Users\frnkv\Documents",
+			"cert-sw-dev-002"))
+	_return _unset
+_endmethod
 $
 
-_global secs << sec_client.list_secrets()
+_pragma(classify_level=restricted, topic={testing})
+_private _method azure_smoke_test.listing_contains?(
+	p_items,
+	p_item_name,
+	p_is_prefix?)
+	_for item _over p_items.fast_elements()
+	_loop
+		_if item.name() = p_item_name _andif
+			item.is_prefix?() = p_is_prefix?
+		_then
+			_return _true
+		_endif
+	_endloop
+	_return _false
+_endmethod
 $
 
-write("Listing all the secrets and versions in the keyvault")
+_pragma(classify_level=restricted, topic={testing})
+_private _method azure_smoke_test.new_blob_container_client(p_storage_account)
+	_local blob_service_client << azure_blob_service_client.new(
+		.credential,
+		p_storage_account)
+	_return blob_service_client.get_blob_container_client("data")
+_endmethod
 $
 
-_for item _over secs.fast_elements()
-_loop
-    show(item[1], item[2])
-_endloop
+_pragma(classify_level=restricted, topic={testing})
+_private _method azure_smoke_test.show_blob_listing(p_items)
+	_for item _over p_items.fast_elements()
+	_loop
+		show(item.name(), item.is_prefix?())
+	_endloop
+_endmethod
 $
 
 
-_global cert_client << azure_certificate_client.new(cred, "kv-sw-dev-gwc-001")
-$
-
-cert_client.download_certificate("cert-sw-dev-001", "C:\Users\beheerder\Documents\cert-sw-dev-001.cer")
-$ 
-
-_global cert_content_type << sec_client.get_certificate_content_type("cert-sw-dev-001")
-$ 
-write("Certificate content type 001: ", cert_content_type)
-$
-write("Downloaded certificate: ", sec_client.download_certificate("cert-sw-dev-001", "C:\Users\beheerder\Documents", "cert-sw-dev-001"))
-$
-
-cert_content_type << sec_client.get_certificate_content_type("cert-sw-dev-002")
-$
-write("Certificate content type 002: ", cert_content_type)
-
-write("Downloaded certificate: ", sec_client.download_certificate("cert-sw-dev-002", "C:\Users\beheerder\Documents", "cert-sw-dev-002"))
-$

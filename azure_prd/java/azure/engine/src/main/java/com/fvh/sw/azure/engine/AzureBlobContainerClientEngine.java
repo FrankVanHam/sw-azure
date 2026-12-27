@@ -3,6 +3,8 @@ package com.fvh.sw.azure.engine;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.azure.core.util.BinaryData;
+import com.azure.storage.blob.BlobClient;
 import com.azure.storage.blob.BlobContainerClient;
 import com.azure.storage.blob.models.BlobItem;
 
@@ -15,6 +17,11 @@ public class AzureBlobContainerClientEngine {
 
 	public AzureBlobClientEngine getBlobClient(String name) {
 		return new AzureBlobClientEngine(client.getBlobClient(name));
+	}
+
+	public void createDirectory(String directory) {
+		BlobClient placeholderClient = client.getBlobClient(directory + "/.keep");
+		placeholderClient.upload(BinaryData.fromBytes(new byte[0]), true);
 	}
 
 	public List<AzureBlobItemEngine> listBlobs() {

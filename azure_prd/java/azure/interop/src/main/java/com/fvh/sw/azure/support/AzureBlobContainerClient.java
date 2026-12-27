@@ -35,6 +35,12 @@ public class AzureBlobContainerClient {
 		return new AzureBlobClient(_blobContainerClient.getBlobClient(blobName));
 	}
 
+	@MagikMethod("create_directory()")
+	public final void createDirectory(Object oDirectoryPath) {
+		var directoryPath = MagikInteropUtils.fromMagikString(oDirectoryPath);
+		_blobContainerClient.createDirectory(directoryPath);
+	}
+
 	@MagikMethod("list_blobs()")
 	public final Object listBlobs() {
 		return wrapBlobItems(_blobContainerClient.listBlobs());

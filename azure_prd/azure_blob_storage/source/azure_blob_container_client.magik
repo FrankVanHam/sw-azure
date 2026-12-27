@@ -29,6 +29,130 @@ _endmethod
 $
 
 _pragma(classify_level=advanced, topic={storage})
+_method azure_blob_container_client.create_directory(p_directory_path)
+	## Creates a virtual directory by uploading an empty ".keep" blob.
+	## P_DIRECTORY_PATH is a non-empty, relative, slash-separated string;
+	## one trailing "/" is optional. Empty segments and "." or ".." segments
+	## are invalid. Empty paths raise :directory_not_selected and invalid
+	## paths raise :directory_invalid_path. An existing ".keep" blob at this
+	## path is overwritten. Returns _unset on success. Azure failures are
+	## raised in Magik as java_error.
+	_local directory_path << _self.validated_directory_path(p_directory_path)
+	.java_client.create_directory(directory_path)
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={storage})
+_method azure_blob_container_client.delete_directory(p_directory_path)
+	## Deletes a virtual directory if it contains no blobs except its optional
+	## ".keep" placeholder. P_DIRECTORY_PATH follows create_directory() path
+	## rules. An absent directory is a no-op. Other contents raise
+	## :azure_blob_directory_not_empty. The check and deletion are not atomic.
+	## Returns _unset on success. Azure failures are raised as java_error.
+	_local directory_path << _self.validated_directory_path(p_directory_path)
+	_local keep_blob_name << directory_path + "/.keep"
+	_local blob_items << _self.list_blobs_by_hierarchy(directory_path)
+	_local keep_blob_exists? << _false
+	_for blob_item _over blob_items.fast_elements()
+	_loop
+		_if blob_item.name() = keep_blob_name
+		_then
+			keep_blob_exists? << _true
+		_else
+			condition.raise(
+				:azure_blob_directory_not_empty,
+				:directory,
+				directory_path)
+		_endif
+	_endloop
+
+	_if keep_blob_exists?
+	_then
+		_self.get_blob_client(keep_blob_name).delete()
+	_endif
+_endmethod
+$
+
+_pragma(classify_level=restricted, topic={storage})
+_private _method azure_blob_container_client.validated_directory_path(p_directory_path)
+	## Validates P_DIRECTORY_PATH and returns it without a trailing slash.
+	_if p_directory_path _is _unset
+	_then
+		condition.raise(:directory_not_selected)
+	_endif
+	_if p_directory_path.responds_to?(:is_string?).not _orif
+		p_directory_path.is_string?.not
+	_then
+		condition.raise(:directory_invalid_path, :filename, p_directory_path)
+	_endif
+
+	_local directory_path << p_directory_path
+	_local path_length << directory_path.size
+	_if path_length = 0
+	_then
+		condition.raise(:directory_not_selected)
+	_endif
+
+	_local invalid_path? << _false
+	_if directory_path.subseq(1, 1) = "/"
+	_then
+		invalid_path? << _true
+	_endif
+	_if directory_path.subseq(path_length, 1) = "/"
+	_then
+		_if path_length > 1
+		_then
+			path_length -<< 1
+			directory_path << directory_path.subseq(1, path_length)
+		_else
+			invalid_path? << _true
+		_endif
+	_endif
+
+	_local index << 1
+	_local segment_start << 1
+	_local segment << _unset
+	_while index <= path_length
+	_loop
+		_if directory_path.subseq(index, 1) = "/"
+		_then
+			_if index = segment_start
+			_then
+				invalid_path? << _true
+			_else
+				segment << directory_path.subseq(segment_start, index - segment_start)
+				_if segment = "." _orif segment = ".."
+				_then
+					invalid_path? << _true
+				_endif
+			_endif
+			segment_start << index + 1
+		_endif
+		index +<< 1
+	_endloop
+
+	_if segment_start > path_length
+	_then
+		invalid_path? << _true
+	_else
+		segment << directory_path.subseq(
+			segment_start,
+			(path_length - segment_start) + 1)
+		_if segment = "." _orif segment = ".."
+		_then
+			invalid_path? << _true
+		_endif
+	_endif
+
+	_if invalid_path?
+	_then
+		condition.raise(:directory_invalid_path, :filename, p_directory_path)
+	_endif
+	_return directory_path
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={storage})
 _method azure_blob_container_client.list_blobs()
 	## Returns a rope of azure_blob_item objects for the blobs in this
 	## container. All result pages are loaded before returning.

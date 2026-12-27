@@ -1,0 +1,10 @@
+_package user
+$
+
+condition.define_condition(
+	:azure_blob_directory_not_empty,
+	:user_error,
+	{:directory},
+	_unset,
+	:azure_blob_storage)
+$

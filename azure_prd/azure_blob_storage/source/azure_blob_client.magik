@@ -37,6 +37,28 @@ _method azure_blob_client.download_to_file(p_file_path)
 _endmethod
 $
 
+_pragma(classify_level=advanced, topic={storage})
+_method azure_blob_client.exists()
+	## Returns _true if the blob exists, otherwise _false.
+	_return .java_client.exists()
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={storage})
+_method azure_blob_client.delete()
+	## Deletes the blob. Returns _unset on success.
+	.java_client.delete()
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={storage})
+_method azure_blob_client.get_version_id()
+	## Returns the blob version ID, or _unset if the blob has no version ID.
+	_return .java_client.get_version_id()
+_endmethod
+$
+
+
 _pragma(classify_level=restricted, topic={storage})
 _private _method azure_blob_client.init(p_java_client)
 	.java_client << p_java_client

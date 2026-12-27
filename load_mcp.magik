@@ -1,0 +1,16 @@
+_package user
+$
+
+smallworld_product.add_product("D:\munit-5.3.0")
+$
+smallworld_product.add_product("D:\SW5361\core\sw_core\modules\sw_dev_tools")
+$
+smallworld_product.add_product("C:\Users\frnkv\Documents\GitHub\sw-ai-dev\ai_dev_prd")
+$
+sw_module_manager.load_module("mcp")
+$
+
+_global s << magik_mcp_server.new(8000)
+$
+s.start()
+$

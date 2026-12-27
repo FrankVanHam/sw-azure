@@ -16,4 +16,16 @@ public class AzureBlobClientEngine {
 	public void downloadToFile(String filePath) {
 		client.downloadToFile(filePath);
 	}
+
+	public boolean exists() {
+		return client.exists();
+	}
+
+	public void delete() {
+		client.delete();
+	}
+
+	public String getVersionId() {
+		return client.getVersionId();
+	}
 }
