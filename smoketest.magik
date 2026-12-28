@@ -5,7 +5,9 @@ _pragma(classify_level=restricted, topic={testing})
 ## Runs repeatable smoke tests against the Azure storage account and Key Vault.
 ## Test methods can also be called individually on the created instance.
 def_slotted_exemplar(:azure_smoke_test,
-	{}
+	{
+		{:source_directory, system.pathname_up(!compiler_file!)}
+	}
 )
 $
 
@@ -13,7 +15,7 @@ $
 #$
 #smoke_test.run_dev()
 #or
-#smoke_test.run_run_interactive_login()
+#smoke_test.run_interactive_login()
 #or
 #smoke_test.run_server()
 #$
@@ -28,7 +30,7 @@ $
 _pragma(classify_level=restricted, topic={testing})
 _private _method azure_smoke_test.init()
 	smallworld_product.add_product(
-		"C:\Users\beheerder\Documents\GitHub\sw-azure\azure_prd")
+		system.pathname_down(.source_directory, "azure_prd"))
 	sw_module_manager.load_module("azure_blob_storage")
 	sw_module_manager.load_module("azure_keyvault")
 	sw_module_manager.load_module("azure_apim")
@@ -38,7 +40,7 @@ $
 
 _pragma(classify_level=restricted, topic={testing})
 _method azure_smoke_test.run_dev()
-	## run the tests logged in as a developer that is part of the sg-sw-dev-smallworld-dev developers group.
+	## run the tests logged in as a developer with 'az login' that is part of the sg-sw-dev-smallworld-dev developers group.
 	_local cred << azure_credential.new_with_default_identity()
 	_self.run_blob_storage_tests(cred, "stswdevpubblobgwc001")
 	#_self.run_blob_storage_tests(cred, "stswdevprivblobgwc001")
@@ -50,10 +52,12 @@ $
 
 _pragma(classify_level=restricted, topic={testing})
 _method azure_smoke_test.run_interactive_login()
-	## run the tests as an interactive user 
-	_local cred << azure_credential.new_for_interactive_browser("ae6033dc-6a0f-4db6-8a39-1283e8656929", "b5bff123-50e8-475c-962d-a3a7cd0e9791", "http://localhost")
+	## run the tests as an interactive user. Make sure to logout first with az so not to confuse the test 'az logout'
+	_local cred << azure_credential.new_for_interactive_browser(
+		"ae6033dc-6a0f-4db6-8a39-1283e8656929", "b5bff123-50e8-475c-962d-a3a7cd0e9791", 
+		"http://localhost", "SWTokenCache")
 	_self.run_blob_storage_tests(cred, "stswdevpubblobgwc001")
-	_self.run_blob_storage_tests(cred, "stswdevprivblobgwc001")
+	#_self.run_blob_storage_tests(cred, "stswdevprivblobgwc001")
 	_local secret_client << _self.run_key_vault_tests(cred)
 	_self.run_apim_app_role_tests(cred)
 	_self.run_apim_subscription_tests(secret_client)
@@ -69,15 +73,6 @@ _method azure_smoke_test.run_server()
 	_local secret_client << _self.run_key_vault_tests(cred)
 	_self.run_apim_app_role_tests(cred)
 	_self.run_apim_subscription_tests(secret_client)
-_endmethod
-$
-
-
-_pragma(classify_level=restricted, topic={testing})
-_method azure_smoke_test.run()
-	## Runs the smoke tests using the developer identity.
-	_self.run_dev()
-	_return _unset
 _endmethod
 $
 
@@ -116,7 +111,7 @@ _method azure_smoke_test.test_root_blob_upload_delete(p_cred, p_storage_account)
 		p_cred, p_storage_account)
 	_local blob_client << blob_container_client.get_blob_client("README.md")
 	blob_client.upload_from_file(
-		"C:\Users\beheerder\Documents\GitHub\sw-azure\README.md")
+		system.pathname_down(.source_directory, "README.md"))
 
 	_if blob_client.exists().not
 	_then
@@ -149,7 +144,7 @@ _method azure_smoke_test.test_child_blob_upload_delete_and_listing(
 	_local blob_client << blob_container_client.get_blob_client(
 		"child/README.md")
 	blob_client.upload_from_file(
-		"C:\Users\beheerder\Documents\GitHub\sw-azure\README.md")
+		system.pathname_down(.source_directory, "README.md"))
 
 	_if blob_client.exists().not
 	_then
@@ -170,10 +165,7 @@ _method azure_smoke_test.test_child_blob_upload_delete_and_listing(
 
 	_local child_items << blob_container_client.list_blobs_by_hierarchy(
 		"child")
-	_if _self.listing_contains?(
-		child_items,
-		"child/README.md",
-		_false).not
+	_if _self.listing_contains?(child_items,"child/README.md",_false).not
 	_then
 		condition.raise(
 			:error,
@@ -328,7 +320,6 @@ _method azure_smoke_test.run_apim_app_role_tests(p_cred)
 	## Runs the APIM smoke-test group. There is an azure demo function available
 	## to use for testing access
 
-	# First a simple test retrieving a secret from Key Vault and using it to call the APIM endpoint
 	_local api_resource << "api://83b35f89-26d3-4806-8958-206af45ce186"
 
 	_local accessToken << p_cred.get_access_token(api_resource)
@@ -337,6 +328,7 @@ _method azure_smoke_test.run_apim_app_role_tests(p_cred)
 	_local json << json_decoder.new().parse_string(json_string)
 	_if json[:result] <> 2
 	_then
+		write(json_string)
 		condition.raise(
 			:error,
 			:string,

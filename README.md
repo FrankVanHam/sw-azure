@@ -9,16 +9,31 @@ Load the product and modules in the normal Smallworld way:
 ```
 smallworld_product.add_product("C:\Users\beheerder\Documents\GitHub\sw-azure\azure_prd")
 sw_module_manager.load_module(:azure_keyvault)
+sw_module_manager.load_module(:azure_blob_storage)
+sw_module_manager.load_module(:azure_blob_storage)
+sw_module_manager.load_module(::azure_apim)
 ```
 
+The product contains the following modules:
+* azure_credential: this module contains the code to identify with Azure. This is a base requirement for any interaction with Azure.
+* azure_keyvault: this module provides support for reading, writing and listing secrets and certificates.
+* azure_blob_storage: this module provides support for readling, writing and listing blobs (files) in the Azure blob storage.
 
-## Identity 
-Most, if not all, services in Azure require you to provide an identity to access the service.
-The module azure_credential provides tools for that.
-Three types are supported:
-* the system assigned managed identity of the virtual machine, app service, function app, cloud shell, or AKS environment on Azure.
-* a user assigned managed identity. This is typically used when the same identity is shared over multiple resources.
-* a developer managed identity. This is typically used during development when the user is working on a machine with no managed identity (like a local laptop)
+# Identity
+
+Azure services require an identity for authentication, and the assigned roles or permissions determine authorization.
+The `azure_credential` module provides credentials for Azure-hosted workloads and developer environments.
+
+The following credential types are available:
+
+* **Managed identity**: Uses the identity assigned to an Azure compute resource, such as a virtual machine, App Service, Function App, Cloud Shell, or AKS environment. This identity can be system-assigned or user-assigned.
+* **Default identity**: Uses `DefaultAzureCredential` to select the first available identity. It can use environment variables or a managed identity, and it can fall back to developer credentials, including Azure CLI authentication through `az login`. The signed-in user or its group memberships may determine authorization. This credential works with Blob Storage, Key Vault, and APIM subscription-based authorization, but not with APIM app-role authorization.
+* **Interactive app identity**: Uses an Azure App registration and interactive browser authentication. The credential identifies an Azure Application (representing your application) and delegates access to the signed-in user. This supports APIM authorization by app role as well as other delegated authorization scenarios.
+
+## which one to use?
+The general advice is that your sourcecode should detect if it is running in a VM server environment or in a local development environment.
+If you is running in a VM environment you should use **Managed identity**. In some companies even the developers work on a VM server, in that case this managed identity is all you need. 
+If you are running in a development environment, that has no managed identity, then you could try to use **Default identity** and ask the Azure admin to assign appropriate rights for your group to access the resource in the development environment. If that works, fine. If security is more tight using app roles for fine authentication control, then you have ask the Azure admin to register an App in Azure for your application and set it up so you get delegated the roles and authentication you need. This document is not a Azure guideline document, so we trust your Azure admin to know how to handle this.
 
 Typical use:
 ### System Managed Identity
@@ -37,7 +52,6 @@ prep:
 ```
 cred << azure_credential.new_with_client_id("4f4297be-ae63-49ed-86cf-ac98d953a158")
 ```
-
 ### Developer Managed Identity (Default)
 The default identity uses a chain of different ways to retrieve the identity, including a System Managed Identity. That means that during development the developer can provide their own credentials and when deployed the system managed identity will be used.
 prep:
@@ -53,6 +67,22 @@ prep:
 ```
 _global cred << azure_credential.new_with_default_identity()
 ```
+### Interactive App Identity
+The interactive app identity will popup a browser and let you use MFA and SSO to authenticate and further authorise as an Azure app that is representing your Smallworld application. 
+prep:
+* In Azure create an App registration for the app.
+* Assign your user (better: group) to it
+* Assign delegation and user impersonations ar required
+
+```
+_global cred << azure_credential.new_for_interactive_browser(
+		p_client_id,
+		p_tenant_id,
+		p_redirect_url,
+		p_token_cache_name)
+```
+The token cache is optional. You could use it if you find that the browser authentication pops up too much during development.
+
 
 ## Key-vault integration
 The module azure_keyvault contains clients for Key Vault secrets and certificates. A client is linked to a key vault.

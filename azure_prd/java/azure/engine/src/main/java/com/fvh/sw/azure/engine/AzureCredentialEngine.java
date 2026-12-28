@@ -6,6 +6,7 @@ import com.azure.core.credential.TokenRequestContext;
 import com.azure.identity.DefaultAzureCredentialBuilder;
 import com.azure.identity.InteractiveBrowserCredentialBuilder;
 import com.azure.identity.ManagedIdentityCredentialBuilder;
+import com.azure.identity.TokenCachePersistenceOptions;
 
 public class AzureCredentialEngine {
 	private final TokenCredential credential;
@@ -27,11 +28,20 @@ public class AzureCredentialEngine {
 	}
 
 	public static AzureCredentialEngine interactiveBrowser(String clientId, String tenantId, String redirectUrl) {
-		return new AzureCredentialEngine(new InteractiveBrowserCredentialBuilder()
+		return interactiveBrowser(clientId, tenantId, redirectUrl, null);
+	}
+
+	public static AzureCredentialEngine interactiveBrowser(
+			String clientId, String tenantId, String redirectUrl, String tokenCacheName) {
+		InteractiveBrowserCredentialBuilder builder = new InteractiveBrowserCredentialBuilder()
 			.clientId(clientId)
 			.tenantId(tenantId)
-			.redirectUrl(redirectUrl)
-			.build());
+			.redirectUrl(redirectUrl);
+		if (tokenCacheName != null) {
+			builder.tokenCachePersistenceOptions(
+				new TokenCachePersistenceOptions().setName(tokenCacheName));
+		}
+		return new AzureCredentialEngine(builder.build());
 	}
 
 	public static AzureCredentialEngine managedIdentity(String clientId) {

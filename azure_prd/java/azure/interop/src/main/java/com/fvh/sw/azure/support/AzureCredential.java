@@ -8,6 +8,7 @@ import com.gesmallworld.magik.commons.interop.annotations.MagikMethod;
 import com.gesmallworld.magik.commons.interop.annotations.MagikPragma;
 import com.gesmallworld.magik.commons.interop.annotations.MagikPragma.ClassifyLevel;
 import com.gesmallworld.magik.commons.interop.annotations.Name;
+import com.gesmallworld.magik.commons.interop.annotations.Optional;
 import com.gesmallworld.magik.interop.MagikInteropUtils;
 
 /**
@@ -53,13 +54,19 @@ public class AzureCredential {
 	@MagikPragma(classifyLevel = ClassifyLevel.ADVANCED, topics = {"auth"})
 	@MagikDocumentation(documentation = "Creates an interactive browser credential. CLIENT_ID and TENANT_ID "
 		+ "are strings identifying the application and tenant. REDIRECT_URL is a string containing the registered "
-		+ "redirect URI. Returns an AzureCredential; the browser opens when authentication is requested.")
+		+ "redirect URI. Optional TOKEN_CACHE_NAME enables a persistent Java token cache with that name. "
+		+ "Returns an AzureCredential; cached authentication is used when available, and browser interaction occurs "
+		+ "only when required.")
 	public static AzureCredential _newForInteractiveBrowser(
-			Object self, Object oClientId, Object oTenantId, Object oRedirectUrl) {
+			Object self, Object oClientId, Object oTenantId, Object oRedirectUrl,
+			@Optional Object oTokenCacheName) {
 		var clientId = MagikInteropUtils.fromMagikString(oClientId);
 		var tenantId = MagikInteropUtils.fromMagikString(oTenantId);
 		var redirectUrl = MagikInteropUtils.fromMagikString(oRedirectUrl);
-		return new AzureCredential(AzureCredentialEngine.interactiveBrowser(clientId, tenantId, redirectUrl));
+		var tokenCacheName = oTokenCacheName == null
+			? null : MagikInteropUtils.fromMagikString(oTokenCacheName);
+		return new AzureCredential(AzureCredentialEngine.interactiveBrowser(
+			clientId, tenantId, redirectUrl, tokenCacheName));
 	}
 
 	@MagikMethod("get_access_token()")

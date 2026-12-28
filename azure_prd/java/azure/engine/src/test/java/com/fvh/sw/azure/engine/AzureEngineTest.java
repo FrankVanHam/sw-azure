@@ -66,6 +66,14 @@ public class AzureEngineTest {
 	}
 
 	@Test
+	public void interactiveBrowserCredentialAcceptsNamedTokenCache() {
+		AzureCredentialEngine engine = AzureCredentialEngine.interactiveBrowser(
+			"client-id", "tenant-id", "http://localhost", "SmallworldDevTokenCache");
+
+		assertTrue(engine.credential() instanceof InteractiveBrowserCredential);
+	}
+
+	@Test
 	public void secretOperationsKeepValuesAndCertificateFiles() throws Exception {
 		SecretClient client = mock(SecretClient.class);
 		KeyVaultSecret secret = new KeyVaultSecret("name", "certificate");

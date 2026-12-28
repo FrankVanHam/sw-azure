@@ -15,6 +15,7 @@ import java.util.jar.JarFile;
 import java.util.stream.Collectors;
 
 import com.gesmallworld.magik.commons.interop.annotations.MagikMethod;
+import com.gesmallworld.magik.commons.interop.annotations.Optional;
 import org.junit.Test;
 import org.osgi.framework.Bundle;
 import org.osgi.framework.Constants;
@@ -63,9 +64,10 @@ public class BundleIT {
 			Class<?> credential = interop.loadClass("com.fvh.sw.azure.support.AzureCredential");
 			assertNotNull(credential.getMethod("_newWithManagedIdentity", Object.class).invoke(null, new Object()));
 			var interactiveBrowser = credential.getMethod("_newForInteractiveBrowser",
-				Object.class, Object.class, Object.class, Object.class);
+				Object.class, Object.class, Object.class, Object.class, Object.class);
 			assertEquals("new_for_interactive_browser()",
 				interactiveBrowser.getAnnotation(MagikMethod.class).value());
+			assertTrue(interactiveBrowser.getParameters()[4].isAnnotationPresent(Optional.class));
 			Class<?> credentialEngine = engine.loadClass("com.fvh.sw.azure.engine.AzureCredentialEngine");
 			Object engineCredential = credentialEngine.getMethod("managedIdentity").invoke(null);
 			for (String name : List.of("AzureSecretClientEngine", "AzureCertificateClientEngine",
