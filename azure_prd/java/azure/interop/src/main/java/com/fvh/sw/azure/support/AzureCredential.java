@@ -49,6 +49,19 @@ public class AzureCredential {
 		return new AzureCredential(AzureCredentialEngine.managedIdentity(ID));
 	}
 
+	@MagikMethod("new_for_interactive_browser()")
+	@MagikPragma(classifyLevel = ClassifyLevel.ADVANCED, topics = {"auth"})
+	@MagikDocumentation(documentation = "Creates an interactive browser credential. CLIENT_ID and TENANT_ID "
+		+ "are strings identifying the application and tenant. REDIRECT_URL is a string containing the registered "
+		+ "redirect URI. Returns an AzureCredential; the browser opens when authentication is requested.")
+	public static AzureCredential _newForInteractiveBrowser(
+			Object self, Object oClientId, Object oTenantId, Object oRedirectUrl) {
+		var clientId = MagikInteropUtils.fromMagikString(oClientId);
+		var tenantId = MagikInteropUtils.fromMagikString(oTenantId);
+		var redirectUrl = MagikInteropUtils.fromMagikString(oRedirectUrl);
+		return new AzureCredential(AzureCredentialEngine.interactiveBrowser(clientId, tenantId, redirectUrl));
+	}
+
 	@MagikMethod("get_access_token()")
 	@MagikPragma(classifyLevel = ClassifyLevel.ADVANCED, topics = {"auth"})
 	@MagikDocumentation(documentation = "Requests an access token for the API identified by API_RESOURCE, "

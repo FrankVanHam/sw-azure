@@ -18,6 +18,7 @@ import java.util.List;
 import com.azure.core.credential.AccessToken;
 import com.azure.core.credential.TokenCredential;
 import com.azure.core.credential.TokenRequestContext;
+import com.azure.identity.InteractiveBrowserCredential;
 import com.azure.core.util.BinaryData;
 import com.azure.security.keyvault.secrets.SecretClient;
 import com.azure.security.keyvault.secrets.models.KeyVaultSecret;
@@ -54,6 +55,14 @@ public class AzureEngineTest {
 		AzureCredentialEngine engine = new AzureCredentialEngine(credential);
 
 		assertThrows(IllegalStateException.class, () -> engine.getAccessToken("api://calculator"));
+	}
+
+	@Test
+	public void interactiveBrowserCredentialUsesInteractiveBrowserProvider() {
+		AzureCredentialEngine engine = AzureCredentialEngine.interactiveBrowser(
+			"client-id", "tenant-id", "http://localhost");
+
+		assertTrue(engine.credential() instanceof InteractiveBrowserCredential);
 	}
 
 	@Test

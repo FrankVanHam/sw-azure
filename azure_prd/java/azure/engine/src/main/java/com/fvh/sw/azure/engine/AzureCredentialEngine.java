@@ -4,6 +4,7 @@ import com.azure.core.credential.TokenCredential;
 import com.azure.core.credential.AccessToken;
 import com.azure.core.credential.TokenRequestContext;
 import com.azure.identity.DefaultAzureCredentialBuilder;
+import com.azure.identity.InteractiveBrowserCredentialBuilder;
 import com.azure.identity.ManagedIdentityCredentialBuilder;
 
 public class AzureCredentialEngine {
@@ -23,6 +24,14 @@ public class AzureCredentialEngine {
 
 	public static AzureCredentialEngine defaultIdentity() {
 		return new AzureCredentialEngine(new DefaultAzureCredentialBuilder().build());
+	}
+
+	public static AzureCredentialEngine interactiveBrowser(String clientId, String tenantId, String redirectUrl) {
+		return new AzureCredentialEngine(new InteractiveBrowserCredentialBuilder()
+			.clientId(clientId)
+			.tenantId(tenantId)
+			.redirectUrl(redirectUrl)
+			.build());
 	}
 
 	public static AzureCredentialEngine managedIdentity(String clientId) {
