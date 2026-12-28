@@ -15,7 +15,7 @@ $
 #or
 #smoke_test.run_run_interactive_login()
 #or
-#smoke_test.run_run_server()
+#smoke_test.run_server()
 #$
 
 _pragma(classify_level=restricted, topic={testing})
@@ -28,7 +28,7 @@ $
 _pragma(classify_level=restricted, topic={testing})
 _private _method azure_smoke_test.init()
 	smallworld_product.add_product(
-		"C:\Users\frnkv\Documents\GitHub\sw-azure\azure_prd")
+		"C:\Users\beheerder\Documents\GitHub\sw-azure\azure_prd")
 	sw_module_manager.load_module("azure_blob_storage")
 	sw_module_manager.load_module("azure_keyvault")
 	sw_module_manager.load_module("azure_apim")
@@ -116,7 +116,7 @@ _method azure_smoke_test.test_root_blob_upload_delete(p_cred, p_storage_account)
 		p_cred, p_storage_account)
 	_local blob_client << blob_container_client.get_blob_client("README.md")
 	blob_client.upload_from_file(
-		"C:\Users\frnkv\Documents\GitHub\sw-azure\README.md")
+		"C:\Users\beheerder\Documents\GitHub\sw-azure\README.md")
 
 	_if blob_client.exists().not
 	_then
@@ -149,7 +149,7 @@ _method azure_smoke_test.test_child_blob_upload_delete_and_listing(
 	_local blob_client << blob_container_client.get_blob_client(
 		"child/README.md")
 	blob_client.upload_from_file(
-		"C:\Users\frnkv\Documents\GitHub\sw-azure\README.md")
+		"C:\Users\beheerder\Documents\GitHub\sw-azure\README.md")
 
 	_if blob_client.exists().not
 	_then
@@ -281,16 +281,16 @@ _method azure_smoke_test.test_certificate_downloads(secret_client, certificate_c
 	secret_client.get_certificate_content_type("cert-sw-dev-001")
 	certificate_client.download_certificate(
 		"cert-sw-dev-001",
-		"C:\Users\frnkv\Documents\cert-sw-dev-001.cer")
+		system.temp_file_name("cert-sw-dev-001.cer"))
 	secret_client.download_certificate(
 		"cert-sw-dev-001",
-		"C:\Users\frnkv\Documents",
+		system.temp_directory_name,
 		"cert-sw-dev-001")
 
 	secret_client.get_certificate_content_type("cert-sw-dev-002")
 	secret_client.download_certificate(
 		"cert-sw-dev-002",
-		"C:\Users\frnkv\Documents",
+		system.temp_directory_name,
 		"cert-sw-dev-002")
 	write("SUCCESS: test_certificate_downloads")
 	_return _unset
