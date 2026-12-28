@@ -41,11 +41,25 @@ public class AzureEngineTest {
 			.thenReturn(Mono.just(new AccessToken("access-token", OffsetDateTime.now())));
 		AzureCredentialEngine engine = new AzureCredentialEngine(credential);
 
-		assertEquals("access-token", engine.getAccessToken("api://calculator"));
+		assertEquals("access-token", engine.getAccessToken("api://calculator/.default"));
 
 		ArgumentCaptor<TokenRequestContext> contextCaptor = ArgumentCaptor.forClass(TokenRequestContext.class);
 		verify(credential).getToken(contextCaptor.capture());
 		assertEquals(List.of("api://calculator/.default"), contextCaptor.getValue().getScopes());
+	}
+
+	@Test
+	public void accessTokenRequestsNamedPermissionForApiResource() {
+		TokenCredential credential = mock(TokenCredential.class);
+		when(credential.getToken(any(TokenRequestContext.class)))
+			.thenReturn(Mono.just(new AccessToken("access-token", OffsetDateTime.now())));
+		AzureCredentialEngine engine = new AzureCredentialEngine(credential);
+
+		assertEquals("access-token", engine.getAccessToken("api://calculator/Calculator.Access"));
+
+		ArgumentCaptor<TokenRequestContext> contextCaptor = ArgumentCaptor.forClass(TokenRequestContext.class);
+		verify(credential).getToken(contextCaptor.capture());
+		assertEquals(List.of("api://calculator/Calculator.Access"), contextCaptor.getValue().getScopes());
 	}
 
 	@Test

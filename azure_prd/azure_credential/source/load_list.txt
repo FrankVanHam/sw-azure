@@ -1,1 +1,2 @@
+azure_credential_conditions
 azure_credential

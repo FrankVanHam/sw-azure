@@ -50,7 +50,7 @@ public class AzureCredentialEngine {
 
 	public String getAccessToken(String apiResource) {
 		AccessToken token = credential.getToken(
-			new TokenRequestContext().addScopes(apiResource + "/.default")).block();
+			new TokenRequestContext().addScopes(apiResource)).block();
 		if (token == null) {
 			throw new IllegalStateException("Could not obtain token");
 		}

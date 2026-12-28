@@ -72,7 +72,10 @@ public class AzureCredential {
 	@MagikMethod("get_access_token()")
 	@MagikPragma(classifyLevel = ClassifyLevel.ADVANCED, topics = {"auth"})
 	@MagikDocumentation(documentation = "Requests an access token for the API identified by API_RESOURCE, "
-		+ "an Application ID URI. The /.default scope is appended to the URI. Returns the access-token string; "
+		+ "a scope such as api://<application-id>/.default or api://<application-id>/Calculator.Access. "
+		+ "A permission is mandatory and must follow a slash at the end of the resource. The caller must not "
+		+ "append /.default or another permission when the resource is passed to this method. "
+		+ "Use /.default when no named application permission is known. Returns the access-token string; "
 		+ "authentication failures are raised as java_error.")
 	public final Object getAccessToken(Object oApiResource) {
 		var apiResource = MagikInteropUtils.fromMagikString(oApiResource);

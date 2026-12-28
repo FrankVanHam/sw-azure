@@ -320,7 +320,7 @@ _method azure_smoke_test.run_apim_app_role_tests(p_cred)
 	## Runs the APIM smoke-test group. There is an azure demo function available
 	## to use for testing access
 
-	_local api_resource << "api://83b35f89-26d3-4806-8958-206af45ce186"
+	_local api_resource << "api://83b35f89-26d3-4806-8958-206af45ce186/Calculator.Access"
 
 	_local accessToken << p_cred.get_access_token(api_resource)
 	_local hses << http.new("https://apim-sw-dev-gwc-01.azure-api.net/calculator/Calculate?a=1&b=1&operation=add")

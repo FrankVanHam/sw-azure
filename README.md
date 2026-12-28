@@ -84,10 +84,10 @@ _global cred << azure_credential.new_for_interactive_browser(
 The token cache is optional. You could use it if you find that the browser authentication pops up too much during development.
 
 
-## Key-vault integration
+# Key-vault integration
 The module azure_keyvault contains clients for Key Vault secrets and certificates. A client is linked to a key vault.
 
-### creating a demo keyvault
+## creating a demo keyvault
 prep:
 * add keyvault: e.g.: kv-sw-dev-gwc-001
 * Permission model: Azure role-based access control
@@ -111,7 +111,7 @@ _global sec << cl.get_secret("example-api-key")
 "AB1234567890YZ"
 ```
 
-### Certificates
+## Certificates
 prep:
 * create two self-signed certificate (as an example) with PKCS #12 and PEM as Content Type. Name them kv-sw-dev-gwc-001, kv-sw-dev-gwc-002.
 assign access using Access Control (IAM):
@@ -143,7 +143,164 @@ for unsupported content types.
 _global saved_name << cl.download_certificate("example-certificate", "C:\temp", "certificate")
 ```
 
-## development
+# Storage
+
+The `azure_blob_storage` module provides clients for Azure Blob Storage accounts,
+containers, directories, and blobs.
+
+### Creating a storage account and container
+
+Preparation:
+* Create a storage account.
+* Create a container in the storage account.
+* Assign the required Azure role at account or container scope:
+  * use "Storage Blob Data Contributor" to read, write, and delete blobs;
+  * use "Storage Blob Data Reader" for read-only access.
+
+Load the module:
+
+```
+sw_module_manager.load_module(:azure_blob_storage)
+```
+
+Create the credential and clients. Replace the account and container names in
+the example with the names created in Azure:
+
+```
+_global cred << azure_credential.new_with_default_identity()
+_global storage << azure_blob_service_client.new(
+	cred,
+	"stswdevgwc001")
+_global container << storage.get_blob_container_client("example")
+```
+
+### Uploading and downloading a blob
+
+Create a blob client from a container and a blob name. Uploading replaces an
+existing block blob:
+
+```
+_global blob << container.get_blob_client("reports/example.txt")
+blob.upload_from_file("C:\temp\example.txt")
+```
+
+Download the blob to a local file:
+
+```
+blob.download_to_file("C:\temp\downloaded-example.txt")
+```
+
+The local file must be accessible to the Smallworld runtime. Downloading
+overwrites an existing local file.
+
+### Checking and deleting blobs
+
+```
+_if blob.exists()
+_then
+	write("Blob version: ", blob.get_version_id())
+_endif
+
+blob.delete()
+```
+
+`exists()` returns `_true` or `_false`. `get_version_id()` returns the blob
+version ID or `_unset` if no version ID is available. `delete()` raises a
+Java error if Azure rejects the delete operation.
+
+### Listing blobs
+
+List every blob in a container:
+
+```
+_for item _over container.list_blobs().fast_elements()
+_loop
+	write(item.name())
+_endloop
+```
+
+List the immediate blobs and prefixes below a virtual directory:
+
+```
+_for item _over container.list_blobs_by_hierarchy("reports").fast_elements()
+_loop
+	write(item.name(), " is prefix: ", item.is_prefix?())
+_endloop
+```
+
+`list_blobs_by_hierarchy()` can be called without an argument to list the
+container root. A trailing slash in the directory path is optional.
+`azure_blob_item.name()` returns the blob name or hierarchy prefix.
+`azure_blob_item.is_prefix?()` identifies whether an item is a prefix.
+
+### Working with virtual directories
+
+Azure Blob Storage does not maintain a physical directory hierarchy. The module
+creates and removes virtual directories using a `.keep` placeholder blob.
+
+Create a virtual directory:
+
+```
+container.create_directory("reports/2026")
+```
+
+The directory path must be relative to the container root, slash-separated,
+and must not contain empty segments, "." or "..", or an absolute-path prefix.
+An existing `.keep` blob is overwritten.
+
+Delete an empty virtual directory:
+
+```
+container.delete_directory("reports/2026")
+```
+
+The directory can be deleted only when it contains no blobs other than its
+optional `.keep` placeholder. Deleting an absent directory is a no-op.
+Attempting to delete a non-empty directory raises
+`:azure_blob_directory_not_empty`.
+
+# APIM
+The module azure_apim does not contain code, it draws in the core Smallworld HTTPS support module.
+Details of how to connect to you Azure API management system should be provided by your Azure admin.
+
+As examples:
+## Access using app rols.
+Note that we require an interactive browser login to authorise as an Azure app.
+Use the api resource id to request delegated acccess to the API.
+The API resource must include the permission at the end: use `/.default` when
+no named permission is known, or a named permission such as
+`/Calculator.Access`. The permission is mandatory and is not appended
+automatically.
+```
+_pragma(classify_level=restricted, topic={testing})
+_method azure_smoke_test.run_apim_app_role_tests(p_cred)
+	##
+	_local api_resource << "api://83b35f89-26d3-4806-8958-206af45ce186/Calculator.Access"
+	_local accessToken << p_cred.get_access_token(api_resource)
+	_local hses << http.new("https://apim-sw-dev-gwc-01.azure-api.net/calculator/Calculate?a=1&b=1&operation=add")
+	_local json_string << hses.get({"Authorization", "Bearer "+ accessToken})
+	_local json << json_decoder.new().parse_string(json_string)
+    write("1 + 1 = ", json[:result])
+_endmethod
+$
+```
+
+## Access using simple subscription token
+```
+_pragma(classify_level=restricted, topic={testing})
+_method azure_smoke_test.run_apim_subscription_tests(secret_client)
+	# retrieving a secret from Key Vault and using it to call the APIM endpoint
+    # The secret was provided by your Azure admin
+	_local subscription_id << secret_client.get_secret("subs-calculate")
+	_local hses << http.new("https://apim-sw-dev-gwc-01.azure-api.net/calculator-easy/Calculate?a=1&b=1&operation=add")
+	_local json_string << hses.get({"Ocp-Apim-Subscription-Key", subscription_id})
+	_local json << json_decoder.new().parse_string(json_string)
+	_write("1 + 1 = ", json[:result])
+_endmethod
+$
+```
+
+# development
 for development environments the default identity is the better choice because you can use your own identity for identification with the "az login" command:
 ```
 credentials << azure_credential.new_with_default_identify()
