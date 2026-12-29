@@ -1,0 +1,102 @@
+_package user
+$
+
+_pragma(classify_level=advanced, topic={messaging})
+## Creates Azure Service Bus senders, receivers, session receivers,
+## and administration clients.
+def_slotted_exemplar(:azure_service_bus_client,
+	{
+		{:java_client, _unset, :readable}
+	}
+)
+$
+
+_pragma(classify_level=advanced, topic={messaging})
+_method azure_service_bus_client.new(p_credential, p_namespace)
+	## Creates a client for P_NAMESPACE, the fully qualified namespace such as
+	## "example.servicebus.windows.net". P_CREDENTIAL is an azure_credential.
+	_local java_client << az_service_bus_client.new(
+		p_credential.java_credential,
+		p_namespace)
+	_return _clone.init(java_client)
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={messaging})
+_method azure_service_bus_client.create_queue_sender(p_queue_name)
+	_return azure_service_bus_sender.new(
+		.java_client.create_queue_sender(p_queue_name))
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={messaging})
+_method azure_service_bus_client.create_topic_sender(p_topic_name)
+	_return azure_service_bus_sender.new(
+		.java_client.create_topic_sender(p_topic_name))
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={messaging})
+_method azure_service_bus_client.create_queue_receiver(p_queue_name,
+	_optional p_receive_mode, p_sub_queue)
+	## P_RECEIVE_MODE defaults to "peek_lock". P_SUB_QUEUE can be _unset,
+	## "dead_letter", or "transfer_dead_letter".
+	_return azure_service_bus_receiver.new(
+		.java_client.create_queue_receiver(
+			p_queue_name,
+			p_receive_mode,
+			p_sub_queue))
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={messaging})
+_method azure_service_bus_client.create_subscription_receiver(
+	p_topic_name, p_subscription_name,
+	_optional p_receive_mode, p_sub_queue)
+	_return azure_service_bus_receiver.new(
+		.java_client.create_subscription_receiver(
+			p_topic_name,
+			p_subscription_name,
+			p_receive_mode,
+			p_sub_queue))
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={messaging})
+_method azure_service_bus_client.create_queue_session_receiver(p_queue_name,
+	_optional p_receive_mode, p_sub_queue)
+	_return azure_service_bus_session_receiver.new(
+		.java_client.create_queue_session_receiver(
+			p_queue_name,
+			p_receive_mode,
+			p_sub_queue))
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={messaging})
+_method azure_service_bus_client.create_subscription_session_receiver(
+	p_topic_name, p_subscription_name,
+	_optional p_receive_mode, p_sub_queue)
+	_return azure_service_bus_session_receiver.new(
+		.java_client.create_subscription_session_receiver(
+			p_topic_name,
+			p_subscription_name,
+			p_receive_mode,
+			p_sub_queue))
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={messaging})
+_method azure_service_bus_client.create_administration_client()
+	## Returns an azure_service_bus_administration wrapper for this namespace.
+	_return azure_service_bus_administration.new(
+		.java_client.create_administration_client())
+_endmethod
+$
+
+_pragma(classify_level=restricted, topic={messaging})
+_private _method azure_service_bus_client.init(p_java_client)
+	.java_client << p_java_client
+	_return _self
+_endmethod
+$

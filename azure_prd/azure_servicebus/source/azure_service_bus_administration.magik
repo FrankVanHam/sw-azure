@@ -1,0 +1,79 @@
+_package user
+$
+
+_pragma(classify_level=advanced, topic={messaging})
+## Wraps the optional Azure Service Bus administration client.
+## Provides entity existence checks and runtime message counts.
+def_slotted_exemplar(:azure_service_bus_administration,
+	{
+		{:java_administration, _unset, :readable}
+	}
+)
+$
+
+_pragma(classify_level=restricted, topic={messaging})
+_method azure_service_bus_administration.new(p_java_administration)
+	## Wraps the Java administration client returned by
+	## azure_service_bus_client.create_administration_client().
+	_return _clone.init(p_java_administration)
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={messaging})
+_method azure_service_bus_administration.queue_exists?(p_queue_name)
+	_return .java_administration.queue_exists?(p_queue_name)
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={messaging})
+_method azure_service_bus_administration.topic_exists?(p_topic_name)
+	_return .java_administration.topic_exists?(p_topic_name)
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={messaging})
+_method azure_service_bus_administration.subscription_exists?(p_topic_name, p_subscription_name)
+	_return .java_administration.subscription_exists?(p_topic_name, p_subscription_name)
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={messaging})
+_method azure_service_bus_administration.get_queue_active_message_count(p_queue_name)
+	_return .java_administration.get_queue_active_message_count(p_queue_name)
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={messaging})
+_method azure_service_bus_administration.get_queue_dead_letter_message_count(p_queue_name)
+	_return .java_administration.get_queue_dead_letter_message_count(p_queue_name)
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={messaging})
+_method azure_service_bus_administration.get_subscription_active_message_count(
+	p_topic_name, p_subscription_name)
+	_return .java_administration.get_subscription_active_message_count(
+		p_topic_name, p_subscription_name)
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={messaging})
+_method azure_service_bus_administration.get_subscription_dead_letter_message_count(
+	p_topic_name, p_subscription_name)
+	_return .java_administration.get_subscription_dead_letter_message_count(
+		p_topic_name, p_subscription_name)
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={messaging})
+_method azure_service_bus_administration.close()
+	.java_administration.close()
+_endmethod
+$
+
+_pragma(classify_level=restricted, topic={messaging})
+_private _method azure_service_bus_administration.init(p_java_administration)
+	.java_administration << p_java_administration
+	_return _self
+_endmethod
+$

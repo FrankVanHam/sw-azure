@@ -1,0 +1,43 @@
+_package user
+$
+
+_pragma(classify_level=advanced, topic={messaging})
+def_slotted_exemplar(:azure_service_bus_session_receiver,
+	{
+		{:java_session_receiver, _unset, :readable}
+	}
+)
+$
+
+_pragma(classify_level=restricted, topic={messaging})
+_method azure_service_bus_session_receiver.new(p_java_session_receiver)
+	_return _clone.init(p_java_session_receiver)
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={messaging})
+_method azure_service_bus_session_receiver.accept_next_session()
+	_return azure_service_bus_receiver.new(
+		.java_session_receiver.accept_next_session())
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={messaging})
+_method azure_service_bus_session_receiver.accept_session(p_session_id)
+	_return azure_service_bus_receiver.new(
+		.java_session_receiver.accept_session(p_session_id))
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={messaging})
+_method azure_service_bus_session_receiver.close()
+	.java_session_receiver.close()
+_endmethod
+$
+
+_pragma(classify_level=restricted, topic={messaging})
+_private _method azure_service_bus_session_receiver.init(p_java_session_receiver)
+	.java_session_receiver << p_java_session_receiver
+	_return _self
+_endmethod
+$

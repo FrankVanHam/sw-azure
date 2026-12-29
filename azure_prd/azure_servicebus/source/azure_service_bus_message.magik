@@ -1,0 +1,88 @@
+_package user
+$
+
+_pragma(classify_level=advanced, topic={messaging})
+def_slotted_exemplar(:azure_service_bus_message,
+	{
+		{:java_message, _unset, :readable}
+	}
+)
+$
+
+_pragma(classify_level=advanced, topic={messaging})
+_method azure_service_bus_message.new(p_body)
+	_return _clone.init(az_service_bus_message.new(p_body))
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={messaging})
+_method azure_service_bus_message.new_json(p_json)
+	## Creates a message containing P_JSON as text and sets its content type
+	## to "application/json". This does not serialize or validate the JSON.
+	_return _clone.init(az_service_bus_message.new_json(p_json))
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={messaging})
+_method azure_service_bus_message.new_xml(p_xml)
+	## Creates a message containing P_XML as text and sets its content type
+	## to "application/xml". This does not serialize or validate the XML.
+	_return _clone.init(az_service_bus_message.new_xml(p_xml))
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={messaging})
+_method azure_service_bus_message.set_session_id(p_session_id)
+	_return _self.init_java_result(.java_message.set_session_id(p_session_id))
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={messaging})
+_method azure_service_bus_message.set_correlation_id(p_correlation_id)
+	_return _self.init_java_result(.java_message.set_correlation_id(p_correlation_id))
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={messaging})
+_method azure_service_bus_message.set_message_id(p_message_id)
+	_return _self.init_java_result(.java_message.set_message_id(p_message_id))
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={messaging})
+_method azure_service_bus_message.set_subject(p_subject)
+	_return _self.init_java_result(.java_message.set_subject(p_subject))
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={messaging})
+_method azure_service_bus_message.set_content_type(p_content_type)
+	_return _self.init_java_result(.java_message.set_content_type(p_content_type))
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={messaging})
+_method azure_service_bus_message.set_application_property(p_name, p_value)
+	_return _self.init_java_result(.java_message.set_application_property(p_name, p_value))
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={messaging})
+_method azure_service_bus_message.set_scheduled_enqueue_time(p_iso_time)
+	_return _self.init_java_result(.java_message.set_scheduled_enqueue_time(p_iso_time))
+_endmethod
+$
+
+_pragma(classify_level=restricted, topic={messaging})
+_private _method azure_service_bus_message.init_java_result(p_java_message)
+	## Java setters return the same interop wrapper.
+	_return _self
+_endmethod
+$
+
+_pragma(classify_level=restricted, topic={messaging})
+_private _method azure_service_bus_message.init(p_java_message)
+	.java_message << p_java_message
+	_return _self
+_endmethod
+$

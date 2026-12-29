@@ -1,0 +1,97 @@
+_package user
+$
+
+_pragma(classify_level=advanced, topic={messaging})
+def_slotted_exemplar(:azure_service_bus_received_message,
+	{
+		{:java_message, _unset, :readable}
+	}
+)
+$
+
+_pragma(classify_level=restricted, topic={messaging})
+_method azure_service_bus_received_message.new(p_java_message)
+	_return _clone.init(p_java_message)
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={messaging})
+_method azure_service_bus_received_message.body()
+	_return .java_message.body()
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={messaging})
+_method azure_service_bus_received_message.message_id()
+	_return .java_message.message_id()
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={messaging})
+_method azure_service_bus_received_message.correlation_id()
+	_return .java_message.correlation_id()
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={messaging})
+_method azure_service_bus_received_message.session_id()
+	_return .java_message.session_id()
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={messaging})
+_method azure_service_bus_received_message.subject()
+	_return .java_message.subject()
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={messaging})
+_method azure_service_bus_received_message.content_type()
+	## Returns the message content type, such as "application/json" or
+	## "application/xml", or _unset when the sender did not set one.
+	_return .java_message.content_type()
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={messaging})
+_method azure_service_bus_received_message.delivery_count()
+	_return .java_message.delivery_count()
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={messaging})
+_method azure_service_bus_received_message.sequence_number()
+	_return .java_message.sequence_number()
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={messaging})
+_method azure_service_bus_received_message.enqueued_time()
+	_return .java_message.enqueued_time()
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={messaging})
+_method azure_service_bus_received_message.dead_letter_reason()
+	_return .java_message.dead_letter_reason()
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={messaging})
+_method azure_service_bus_received_message.dead_letter_error_description()
+	_return .java_message.dead_letter_error_description()
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={messaging})
+_method azure_service_bus_received_message.application_property(p_name)
+	_return .java_message.application_property(p_name)
+_endmethod
+$
+
+_pragma(classify_level=restricted, topic={messaging})
+_private _method azure_service_bus_received_message.init(p_java_message)
+	.java_message << p_java_message
+	_return _self
+_endmethod
+$

@@ -34,6 +34,7 @@ _private _method azure_smoke_test.init()
 	sw_module_manager.load_module("azure_blob_storage")
 	sw_module_manager.load_module("azure_keyvault")
 	sw_module_manager.load_module("azure_apim")
+	sw_module_manager.load_module("azure_servicebus")
 	_return _self
 _endmethod
 $
@@ -47,6 +48,9 @@ _method azure_smoke_test.run_dev()
 	_local secret_client << _self.run_key_vault_tests(cred)
 	#_self.run_apim_app_role_tests(cred)
 	_self.run_apim_subscription_tests(secret_client)
+	_self.run_service_bus_queue_tests(cred)
+	_self.run_service_bus_topic_tests(cred)
+	_self.run_service_bus_admin_tests(cred)
 _endmethod
 $
 
@@ -61,6 +65,9 @@ _method azure_smoke_test.run_interactive_login()
 	_local secret_client << _self.run_key_vault_tests(cred)
 	_self.run_apim_app_role_tests(cred)
 	_self.run_apim_subscription_tests(secret_client)
+	_self.run_service_bus_queue_tests(cred)
+	_self.run_service_bus_topic_tests(cred)
+	_self.run_service_bus_admin_tests(cred)
 _endmethod
 $
 
@@ -73,6 +80,9 @@ _method azure_smoke_test.run_server()
 	_local secret_client << _self.run_key_vault_tests(cred)
 	_self.run_apim_app_role_tests(cred)
 	_self.run_apim_subscription_tests(secret_client)
+	_self.run_service_bus_queue_tests(cred)
+	_self.run_service_bus_topic_tests(cred)
+	_self.run_service_bus_admin_tests(cred)
 _endmethod
 $
 
@@ -96,7 +106,7 @@ _method azure_smoke_test.run_key_vault_tests(cred)
 	_local certificate_client << azure_certificate_client.new(
 		cred,
 		"kv-sw-dev-gwc-001")
-
+	
 	_self.test_secret_access(secret_client)
 	_self.test_certificate_downloads(secret_client, certificate_client)
 	_return secret_client
@@ -112,7 +122,7 @@ _method azure_smoke_test.test_root_blob_upload_delete(p_cred, p_storage_account)
 	_local blob_client << blob_container_client.get_blob_client("README.md")
 	blob_client.upload_from_file(
 		system.pathname_down(.source_directory, "README.md"))
-
+	
 	_if blob_client.exists().not
 	_then
 		condition.raise(
@@ -120,7 +130,7 @@ _method azure_smoke_test.test_root_blob_upload_delete(p_cred, p_storage_account)
 			:string,
 			"The uploaded README.md should exist")
 	_endif
-
+	
 	blob_client.delete()
 	_if blob_client.exists()
 	_then
@@ -136,7 +146,7 @@ $
 
 _pragma(classify_level=restricted, topic={testing})
 _method azure_smoke_test.test_child_blob_upload_delete_and_listing(
-	p_cred, p_storage_account)
+		p_cred, p_storage_account)
 	## Uploads child/README.md, verifies its listing, then deletes it.
 	## P_STORAGE_ACCOUNT is the Azure storage account name string.
 	_local blob_container_client << _self.new_blob_container_client(
@@ -145,7 +155,7 @@ _method azure_smoke_test.test_child_blob_upload_delete_and_listing(
 		"child/README.md")
 	blob_client.upload_from_file(
 		system.pathname_down(.source_directory, "README.md"))
-
+	
 	_if blob_client.exists().not
 	_then
 		condition.raise(
@@ -153,7 +163,7 @@ _method azure_smoke_test.test_child_blob_upload_delete_and_listing(
 			:string,
 			"The uploaded child/README.md should exist")
 	_endif
-
+	
 	_local root_items << blob_container_client.list_blobs_by_hierarchy()
 	_if _self.listing_contains?(root_items, "child/", _true).not
 	_then
@@ -162,17 +172,17 @@ _method azure_smoke_test.test_child_blob_upload_delete_and_listing(
 			:string,
 			"The child/ directory should be listed as a prefix")
 	_endif
-
+	
 	_local child_items << blob_container_client.list_blobs_by_hierarchy(
 		"child")
-	_if _self.listing_contains?(child_items,"child/README.md",_false).not
+	_if _self.listing_contains?(child_items, "child/README.md", _false).not
 	_then
 		condition.raise(
 			:error,
 			:string,
 			"The uploaded child/README.md should be listed as a blob")
 	_endif
-
+	
 	blob_client.delete()
 	_if blob_client.exists()
 	_then
@@ -215,7 +225,7 @@ _method azure_smoke_test.test_blob_hierarchy_listing(p_cred, p_storage_account)
 	_self.test_nested_directory_creation(p_cred, p_storage_account)
 	_local blob_container_client << _self.new_blob_container_client(
 		p_cred, p_storage_account)
-
+	
 	_local root_items << blob_container_client.list_blobs_by_hierarchy()
 	_if _self.listing_contains?(root_items, "child/", _true).not
 	_then
@@ -224,7 +234,7 @@ _method azure_smoke_test.test_blob_hierarchy_listing(p_cred, p_storage_account)
 			:string,
 			"The nested directory should be listed under child/")
 	_endif
-
+	
 	_local child_items << blob_container_client.list_blobs_by_hierarchy(
 		"child")
 	_if _self.listing_contains?(
@@ -278,7 +288,7 @@ _method azure_smoke_test.test_certificate_downloads(secret_client, certificate_c
 		"cert-sw-dev-001",
 		system.temp_directory_name,
 		"cert-sw-dev-001")
-
+	
 	secret_client.get_certificate_content_type("cert-sw-dev-002")
 	secret_client.download_certificate(
 		"cert-sw-dev-002",
@@ -291,9 +301,9 @@ $
 
 _pragma(classify_level=restricted, topic={testing})
 _private _method azure_smoke_test.listing_contains?(
-	p_items,
-	p_item_name,
-	p_is_prefix?)
+		p_items,
+		p_item_name,
+		p_is_prefix?)
 	_for item _over p_items.fast_elements()
 	_loop
 		_if item.name() = p_item_name _andif
@@ -319,9 +329,9 @@ _pragma(classify_level=restricted, topic={testing})
 _method azure_smoke_test.run_apim_app_role_tests(p_cred)
 	## Runs the APIM smoke-test group. There is an azure demo function available
 	## to use for testing access
-
+	
 	_local api_resource << "api://83b35f89-26d3-4806-8958-206af45ce186/Calculator.Access"
-
+	
 	_local accessToken << p_cred.get_access_token(api_resource)
 	_local hses << http.new("https://apim-sw-dev-gwc-01.azure-api.net/calculator/Calculate?a=1&b=1&operation=add")
 	_local json_string << hses.get({"Authorization", "Bearer "+ accessToken})
@@ -342,12 +352,12 @@ _pragma(classify_level=restricted, topic={testing})
 _method azure_smoke_test.run_apim_subscription_tests(secret_client)
 	## Runs the APIM smoke-test group. There is an azure demo function available
 	## to use for testing access
-
+	
 	# First a simple test retrieving a secret from Key Vault and using it to call the APIM endpoint
 	_local subscription_id << secret_client.get_secret("subs-calculate")
 	_local hses << http.new("https://apim-sw-dev-gwc-01.azure-api.net/calculator-easy/Calculate?a=1&b=1&operation=add")
 	_local json_string << hses.get({"Ocp-Apim-Subscription-Key", subscription_id})
-
+	
 	_local json << json_decoder.new().parse_string(json_string)
 	_if json[:result] <> 2
 	_then
@@ -360,3 +370,131 @@ _method azure_smoke_test.run_apim_subscription_tests(secret_client)
 _endmethod
 $
 
+_method azure_smoke_test.run_service_bus_queue_tests(p_cred)
+## Runs the Service Bus smoke-test group. There is an azure demo function available
+## to use for testing access
+	_local service_bus_client << azure_service_bus_client.new(
+		p_cred,
+		"sb-sw-deb-gwc.servicebus.windows.net")
+	_local queue_client << service_bus_client.create_queue_sender("sbq-smallworld-jobs")
+	_local json_string << json_encoder.new().generate_string(hash_table.new_with(:id, 0, :text, "Hello World"))
+	_local message << azure_service_bus_message.new_json(json_string)
+	queue_client.send(message)
+	message << _unset 
+
+	_local receiver << service_bus_client.create_queue_receiver("sbq-smallworld-jobs", "peek_lock")
+	_local msgs << receiver.receive_messages(1, 50)
+	_if msgs.empty?
+	_then
+		condition.raise(
+			:error,
+			:string,
+			"The Service Bus smoke test failed: no message received")
+	_else
+		_local msg << msgs[1]
+		_try 
+			content_type << msg.content_type()
+			json << json_decoder.new().parse_string(msg.body())
+			receiver.complete(msg)
+		_when error
+			receiver.abandon(msg)
+			condition.raise(
+				:error,
+				:string,
+				"The Service Bus smoke test failed: error processing message ")
+		_endtry
+		_if content_type <> "application/json"
+		_then
+			condition.raise(
+				:error,
+				:string,
+				"The Service Bus smoke test failed: expected content type 'application/json', but got " + content_type)
+		_else
+			write("SUCCESS: run_service_bus_queue_tests reception succeeded")
+		_endif
+		_if json[:text] <> "Hello World"
+		_then
+			condition.raise(
+				:error,
+				:string,
+				"The Service Bus smoke test failed: expected message 'Hello World', but got " + json[:text])
+		_else
+			write("SUCCESS: run_service_bus_queue_tests reception succeeded")
+		_endif 
+	_endif
+_endmethod
+$
+		
+_method azure_smoke_test.run_service_bus_topic_tests(p_cred)
+	## Runs the Service Bus smoke-test group. There is an azure demo function available	
+	_local service_bus_client << azure_service_bus_client.new(
+			p_cred,
+			"sb-sw-deb-gwc.servicebus.windows.net")
+	_local topic_sender << service_bus_client.create_topic_sender("sbt-smallworld-events")
+	_local json_string << json_encoder.new().generate_string(hash_table.new_with(:id, 0, :event, "Hello World"))
+	_local message << azure_service_bus_message.new_json(json_string)
+	topic_sender.send(message)
+
+	_local sub_accounting << service_bus_client.create_subscription_receiver("sbt-smallworld-events", "sbts-acounting", "peek_lock")
+	_local sub_processing << service_bus_client.create_subscription_receiver("sbt-smallworld-events", "sbts-processing", "peek_lock")
+	_self.run_service_bus_subscription_topic_tests(sub_accounting)
+	_self.run_service_bus_subscription_topic_tests(sub_processing)
+_endmethod
+$
+
+_private _method azure_smoke_test.run_service_bus_subscription_topic_tests(p_subscription)
+	_local msgs << p_subscription.receive_messages(1, 50)
+	_if msgs.empty?
+	_then
+		condition.raise(
+			:error,
+			:string,
+			"The Service Bus smoke test failed: no message received")
+	_else
+		write("SUCCESS: run_service_bus_subscription_topic_tests reception succeeded for subscription ", p_subscription)
+		_local msg << msgs[1]
+		_try 
+			content_type << msg.content_type()
+			json << json_decoder.new().parse_string(msg.body())
+			p_subscription.complete(msg)
+		_when error
+			p_subscription.abandon(msg)
+		_endtry
+		_if content_type <> "application/json"
+		_then	
+			condition.raise(
+				:error,
+				:string,
+				"The Service Bus smoke test failed: expected content type 'application/json', but got " + content_type)	
+		_else
+			write("SUCCESS: run_service_bus_subscription_topic_tests reception succeeded for subscription ", p_subscription)
+		_endif
+		_if json[:event] <> "Hello World"
+		_then
+			condition.raise(
+				:error,
+				:string,
+				"The Service Bus smoke test failed: expected event 'Hello World', but got " + json[:event])
+		_else
+			write("SUCCESS: run_service_bus_subscription_topic_tests reception succeeded for subscription ", p_subscription)
+		_endif
+	_endif
+_endmethod
+$
+
+_method azure_smoke_test.run_service_bus_admin_tests(p_cred)
+	
+	_local service_bus_client << azure_service_bus_client.new(
+			p_cred,
+			"sb-sw-deb-gwc.servicebus.windows.net")
+	_local administration << service_bus_client.create_administration_client()
+
+	write(administration.queue_exists?("sbq-smallworld-jobs"))
+	write(administration.topic_exists?("sbt-smallworld-events"))
+	write(administration.subscription_exists?("sbt-smallworld-events", "sbts-acounting"))
+	write(administration.get_queue_active_message_count("sbq-smallworld-jobs"))
+	write(administration.get_queue_dead_letter_message_count("sbq-smallworld-jobs"))
+	write(administration.get_subscription_active_message_count("sbt-smallworld-events", "sbts-acounting"))
+	write(administration.get_subscription_dead_letter_message_count("sbt-smallworld-events", "sbts-acounting"))
+_endmethod
+$

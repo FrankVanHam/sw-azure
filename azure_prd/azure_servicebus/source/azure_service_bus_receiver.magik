@@ -1,0 +1,119 @@
+_package user
+$
+
+_pragma(classify_level=advanced, topic={messaging})
+def_slotted_exemplar(:azure_service_bus_receiver,
+	{
+		{:java_receiver, _unset, :readable}
+	}
+)
+$
+
+_pragma(classify_level=restricted, topic={messaging})
+_method azure_service_bus_receiver.new(p_java_receiver)
+	_return _clone.init(p_java_receiver)
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={messaging})
+_method azure_service_bus_receiver.entity_path()
+	_return .java_receiver.get_entity_path()
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={messaging})
+_method azure_service_bus_receiver.receive_messages(p_max_messages, _optional p_wait_seconds)
+	_local java_messages << .java_receiver.receive_messages(p_max_messages, p_wait_seconds)
+	_local messages << rope.new()
+	_for java_message _over java_messages.fast_elements()
+	_loop
+		messages.add_last(azure_service_bus_received_message.new(java_message))
+	_endloop
+	_return messages
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={messaging})
+_method azure_service_bus_receiver.peek_messages(p_max_messages)
+	_local java_messages << .java_receiver.peek_messages(p_max_messages)
+	_local messages << rope.new()
+	_for java_message _over java_messages.fast_elements()
+	_loop
+		messages.add_last(azure_service_bus_received_message.new(java_message))
+	_endloop
+	_return messages
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={messaging})
+_method azure_service_bus_receiver.peek_message(_optional p_sequence_number)
+	_local java_message << .java_receiver.peek_message(p_sequence_number)
+	_if java_message _is _unset
+	_then
+		_return _unset
+	_else
+		_return azure_service_bus_received_message.new(java_message)
+	_endif
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={messaging})
+_method azure_service_bus_receiver.complete(p_message)
+	.java_receiver.complete(p_message.java_message)
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={messaging})
+_method azure_service_bus_receiver.abandon(p_message)
+	.java_receiver.abandon(p_message.java_message)
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={messaging})
+_method azure_service_bus_receiver.defer(p_message)
+	.java_receiver.defer(p_message.java_message)
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={messaging})
+_method azure_service_bus_receiver.dead_letter(p_message, _optional p_reason, p_description)
+	.java_receiver.dead_letter(p_message.java_message, p_reason, p_description)
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={messaging})
+_method azure_service_bus_receiver.receive_deferred_message(p_sequence_number)
+	_local java_message << .java_receiver.receive_deferred_message(p_sequence_number)
+	_if java_message _is _unset
+	_then
+		_return _unset
+	_else
+		_return azure_service_bus_received_message.new(java_message)
+	_endif
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={messaging})
+_method azure_service_bus_receiver.renew_message_lock(p_message)
+	_return .java_receiver.renew_message_lock(p_message.java_message)
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={messaging})
+_method azure_service_bus_receiver.renew_session_lock()
+	_return .java_receiver.renew_session_lock()
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={messaging})
+_method azure_service_bus_receiver.close()
+	.java_receiver.close()
+_endmethod
+$
+
+_pragma(classify_level=restricted, topic={messaging})
+_private _method azure_service_bus_receiver.init(p_java_receiver)
+	.java_receiver << p_java_receiver
+	_return _self
+_endmethod
+$
