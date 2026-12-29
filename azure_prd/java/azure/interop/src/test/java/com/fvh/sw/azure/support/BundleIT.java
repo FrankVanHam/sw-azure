@@ -57,7 +57,14 @@ public class BundleIT {
 				"com/fvh/sw/azure/support/AzureBlobServiceClient.class",
 				"com/fvh/sw/azure/support/AzureCertificateClient.class",
 				"com/fvh/sw/azure/support/AzureCredential.class",
-				"com/fvh/sw/azure/support/AzureSecretClient.class"), classes);
+				"com/fvh/sw/azure/support/AzureSecretClient.class",
+				"com/fvh/sw/azure/support/AzureServiceBusAdministrationClient.class",
+				"com/fvh/sw/azure/support/AzureServiceBusClient.class",
+				"com/fvh/sw/azure/support/AzureServiceBusMessage.class",
+				"com/fvh/sw/azure/support/AzureServiceBusReceivedMessage.class",
+				"com/fvh/sw/azure/support/AzureServiceBusReceiverClient.class",
+				"com/fvh/sw/azure/support/AzureServiceBusSenderClient.class",
+				"com/fvh/sw/azure/support/AzureServiceBusSessionReceiverClient.class"), classes);
 			for (String path : classes) {
 				Class.forName(path.substring(0, path.length() - 6).replace('/', '.'), false, wiring.getClassLoader());
 			}
@@ -68,6 +75,17 @@ public class BundleIT {
 			assertEquals("new_for_interactive_browser()",
 				interactiveBrowser.getAnnotation(MagikMethod.class).value());
 			assertTrue(interactiveBrowser.getParameters()[4].isAnnotationPresent(Optional.class));
+			Class<?> serviceBusAdministration =
+				interop.loadClass("com.fvh.sw.azure.support.AzureServiceBusAdministrationClient");
+			assertEquals("queue_exists?()", serviceBusAdministration
+				.getMethod("queueExists", Object.class)
+				.getAnnotation(MagikMethod.class).value());
+			assertEquals("topic_exists?()", serviceBusAdministration
+				.getMethod("topicExists", Object.class)
+				.getAnnotation(MagikMethod.class).value());
+			assertEquals("subscription_exists?()", serviceBusAdministration
+				.getMethod("subscriptionExists", Object.class, Object.class)
+				.getAnnotation(MagikMethod.class).value());
 			Class<?> credentialEngine = engine.loadClass("com.fvh.sw.azure.engine.AzureCredentialEngine");
 			Object engineCredential = credentialEngine.getMethod("managedIdentity").invoke(null);
 			for (String name : List.of("AzureSecretClientEngine", "AzureCertificateClientEngine",

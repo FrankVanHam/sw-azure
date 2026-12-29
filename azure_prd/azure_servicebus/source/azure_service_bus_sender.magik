@@ -1,0 +1,93 @@
+_package user
+$
+
+_pragma(classify_level=advanced, topic={messaging})
+def_slotted_exemplar(:azure_service_bus_sender,
+	{
+		{:java_sender, _unset, :readable}
+	}
+)
+$
+
+_pragma(classify_level=restricted, topic={messaging})
+_method azure_service_bus_sender.new(p_java_sender)
+	_return _clone.init(p_java_sender)
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={messaging})
+_method azure_service_bus_sender.send_text(p_body)
+	.java_sender.send_text(p_body)
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={messaging})
+_method azure_service_bus_sender.send_json(p_json)
+	## Sends P_JSON as text with content type "application/json".
+	## P_JSON is not serialized or validated.
+	.java_sender.send_json(p_json)
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={messaging})
+_method azure_service_bus_sender.send_xml(p_xml)
+	## Sends P_XML as text with content type "application/xml".
+	## P_XML is not serialized or validated.
+	.java_sender.send_xml(p_xml)
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={messaging})
+_method azure_service_bus_sender.send(p_message)
+	.java_sender.send_message(p_message.java_message)
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={messaging})
+_method azure_service_bus_sender.send_texts(p_bodies)
+	.java_sender.send_texts(p_bodies)
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={messaging})
+_method azure_service_bus_sender.send_batch(p_bodies, _optional p_maximum_size_in_bytes)
+	.java_sender.send_batch(p_bodies, p_maximum_size_in_bytes)
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={messaging})
+_method azure_service_bus_sender.schedule_text(p_body, p_iso_time)
+	_return .java_sender.schedule_text(p_body, p_iso_time)
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={messaging})
+_method azure_service_bus_sender.schedule(p_message, p_iso_time)
+	_return .java_sender.schedule_message(p_message.java_message, p_iso_time)
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={messaging})
+_method azure_service_bus_sender.cancel_scheduled_message(p_sequence_number)
+	.java_sender.cancel_scheduled_message(p_sequence_number)
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={messaging})
+_method azure_service_bus_sender.cancel_scheduled_messages(p_sequence_numbers)
+	.java_sender.cancel_scheduled_messages(p_sequence_numbers)
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={messaging})
+_method azure_service_bus_sender.close()
+	.java_sender.close()
+_endmethod
+$
+
+_pragma(classify_level=restricted, topic={messaging})
+_private _method azure_service_bus_sender.init(p_java_sender)
+	.java_sender << p_java_sender
+	_return _self
+_endmethod
+$

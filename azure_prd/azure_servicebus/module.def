@@ -1,0 +1,10 @@
+azure_servicebus	1
+description
+	provides access to Azure Service Bus queues, topics, subscriptions, sessions, and rules
+end
+requires
+	azure_credential
+end
+requires_java
+	com.fvh.sw.azure.support
+end
