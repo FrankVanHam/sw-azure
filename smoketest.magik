@@ -6,16 +6,18 @@ _pragma(classify_level=restricted, topic={testing})
 ## Test methods can also be called individually on the created instance.
 def_slotted_exemplar(:azure_smoke_test,
 	{
-		{:credential, _unset},
-		{:secret_client, _unset},
-		{:certificate_client, _unset}
+		{:source_directory, system.pathname_up(!compiler_file!)}
 	}
 )
 $
 
 #_global smoke_test << azure_smoke_test.new()
 #$
-#smoke_test.run()
+#smoke_test.run_dev()
+#or
+#smoke_test.run_interactive_login()
+#or
+#smoke_test.run_server()
 #$
 
 _pragma(classify_level=restricted, topic={testing})
@@ -28,69 +30,88 @@ $
 _pragma(classify_level=restricted, topic={testing})
 _private _method azure_smoke_test.init()
 	smallworld_product.add_product(
-		"C:\Users\frnkv\Documents\GitHub\sw-azure\azure_prd")
+		system.pathname_down(.source_directory, "azure_prd"))
 	sw_module_manager.load_module("azure_blob_storage")
 	sw_module_manager.load_module("azure_keyvault")
-
-	.credential << azure_credential.new_with_default_identity()
-	.secret_client << azure_secret_client.new(
-		.credential,
-		"kv-sw-dev-gwc-001")
-	.certificate_client << azure_certificate_client.new(
-		.credential,
-		"kv-sw-dev-gwc-001")
+	sw_module_manager.load_module("azure_apim")
 	_return _self
 _endmethod
 $
 
 _pragma(classify_level=restricted, topic={testing})
-_method azure_smoke_test.run()
-	## Runs the blob-storage and Key Vault smoke-test groups.
-	## Returns _unset on success; test conditions propagate on failure.
-	_self.run_blob_storage_tests("stswdevpubblobgwc001")
-	#_self.run_blob_storage_tests("stswdevprivblobgwc001")
-	_self.run_key_vault_tests()
-	_return _unset
-_endmethod
-$
-
-_method azure_smoke_test.run_private_blob_storage_tests()
-	## Runs the blob-storage smoke-test group against the private storage account.
-	## Returns _unset on success; test conditions propagate on failure.
-	_self.run_blob_storage_tests("stswdevprivblobgwc001")
-	_return _unset
+_method azure_smoke_test.run_dev()
+	## run the tests logged in as a developer with 'az login' that is part of the sg-sw-dev-smallworld-dev developers group.
+	_local cred << azure_credential.new_with_default_identity()
+	_self.run_blob_storage_tests(cred, "stswdevpubblobgwc001")
+	#_self.run_blob_storage_tests(cred, "stswdevprivblobgwc001")
+	_local secret_client << _self.run_key_vault_tests(cred)
+	#_self.run_apim_app_role_tests(cred)
+	_self.run_apim_subscription_tests(secret_client)
 _endmethod
 $
 
 _pragma(classify_level=restricted, topic={testing})
-_method azure_smoke_test.run_blob_storage_tests(p_storage_account)
+_method azure_smoke_test.run_interactive_login()
+	## run the tests as an interactive user. Make sure to logout first with az so not to confuse the test 'az logout'
+	_local cred << azure_credential.new_for_interactive_browser(
+		"ae6033dc-6a0f-4db6-8a39-1283e8656929", "b5bff123-50e8-475c-962d-a3a7cd0e9791", 
+		"http://localhost", "SWTokenCache")
+	_self.run_blob_storage_tests(cred, "stswdevpubblobgwc001")
+	#_self.run_blob_storage_tests(cred, "stswdevprivblobgwc001")
+	_local secret_client << _self.run_key_vault_tests(cred)
+	_self.run_apim_app_role_tests(cred)
+	_self.run_apim_subscription_tests(secret_client)
+_endmethod
+$
+
+_pragma(classify_level=restricted, topic={testing})
+_method azure_smoke_test.run_server()
+	## run the tests running on a server
+	_local cred << azure_credential.new_with_managed_identity()
+	_self.run_blob_storage_tests(cred, "stswdevpubblobgwc001")
+	_self.run_blob_storage_tests(cred, "stswdevprivblobgwc001")
+	_local secret_client << _self.run_key_vault_tests(cred)
+	_self.run_apim_app_role_tests(cred)
+	_self.run_apim_subscription_tests(secret_client)
+_endmethod
+$
+
+_pragma(classify_level=restricted, topic={testing})
+_method azure_smoke_test.run_blob_storage_tests(p_cred, p_storage_account)
 	## Runs all blob-storage tests against P_STORAGE_ACCOUNT, an Azure
 	## storage account name string.
-	_self.test_root_blob_upload_delete(p_storage_account)
-	_self.test_child_blob_upload_delete_and_listing(p_storage_account)
-	_self.test_blob_hierarchy_listing(p_storage_account)
+	_self.test_root_blob_upload_delete(p_cred, p_storage_account)
+	_self.test_child_blob_upload_delete_and_listing(p_cred, p_storage_account)
+	_self.test_blob_hierarchy_listing(p_cred, p_storage_account)
 	_return _unset
 _endmethod
 $
 
 _pragma(classify_level=restricted, topic={testing})
-_method azure_smoke_test.run_key_vault_tests()
+_method azure_smoke_test.run_key_vault_tests(cred)
 	## Runs the Key Vault secret and certificate tests.
-	_self.test_secret_access()
-	_self.test_certificate_downloads()
-	_return _unset
+	_local secret_client << azure_secret_client.new(
+		cred,
+		"kv-sw-dev-gwc-001")
+	_local certificate_client << azure_certificate_client.new(
+		cred,
+		"kv-sw-dev-gwc-001")
+
+	_self.test_secret_access(secret_client)
+	_self.test_certificate_downloads(secret_client, certificate_client)
+	_return secret_client
 _endmethod
 $
 
 _pragma(classify_level=restricted, topic={testing})
-_method azure_smoke_test.test_root_blob_upload_delete(p_storage_account)
+_method azure_smoke_test.test_root_blob_upload_delete(p_cred, p_storage_account)
 	## Uploads README.md to the container root, verifies it, then deletes it.
 	## P_STORAGE_ACCOUNT is the Azure storage account name string.
 	_local blob_container_client << _self.new_blob_container_client(
-		p_storage_account)
+		p_cred, p_storage_account)
 	_local blob_client << blob_container_client.get_blob_client("README.md")
 	blob_client.upload_from_file(
-		"C:\Users\frnkv\Documents\GitHub\sw-azure\README.md")
+		system.pathname_down(.source_directory, "README.md"))
 
 	_if blob_client.exists().not
 	_then
@@ -108,21 +129,22 @@ _method azure_smoke_test.test_root_blob_upload_delete(p_storage_account)
 			:string,
 			"The uploaded README.md was not deleted as required")
 	_endif
+	write("SUCCESS: test_root_blob_upload_delete")
 	_return _unset
 _endmethod
 $
 
 _pragma(classify_level=restricted, topic={testing})
 _method azure_smoke_test.test_child_blob_upload_delete_and_listing(
-	p_storage_account)
+	p_cred, p_storage_account)
 	## Uploads child/README.md, verifies its listing, then deletes it.
 	## P_STORAGE_ACCOUNT is the Azure storage account name string.
 	_local blob_container_client << _self.new_blob_container_client(
-		p_storage_account)
+		p_cred, p_storage_account)
 	_local blob_client << blob_container_client.get_blob_client(
 		"child/README.md")
 	blob_client.upload_from_file(
-		"C:\Users\frnkv\Documents\GitHub\sw-azure\README.md")
+		system.pathname_down(.source_directory, "README.md"))
 
 	_if blob_client.exists().not
 	_then
@@ -133,7 +155,6 @@ _method azure_smoke_test.test_child_blob_upload_delete_and_listing(
 	_endif
 
 	_local root_items << blob_container_client.list_blobs_by_hierarchy()
-	_self.show_blob_listing(root_items)
 	_if _self.listing_contains?(root_items, "child/", _true).not
 	_then
 		condition.raise(
@@ -144,11 +165,7 @@ _method azure_smoke_test.test_child_blob_upload_delete_and_listing(
 
 	_local child_items << blob_container_client.list_blobs_by_hierarchy(
 		"child")
-	_self.show_blob_listing(child_items)
-	_if _self.listing_contains?(
-		child_items,
-		"child/README.md",
-		_false).not
+	_if _self.listing_contains?(child_items,"child/README.md",_false).not
 	_then
 		condition.raise(
 			:error,
@@ -164,16 +181,17 @@ _method azure_smoke_test.test_child_blob_upload_delete_and_listing(
 			:string,
 			"The uploaded child/README.md was not deleted as required")
 	_endif
+	write("SUCCESS: test_child_blob_upload_delete_and_listing")
 	_return _unset
 _endmethod
 $
 
 _pragma(classify_level=restricted, topic={testing})
-_method azure_smoke_test.test_nested_directory_creation(p_storage_account)
+_method azure_smoke_test.test_nested_directory_creation(p_cred, p_storage_account)
 	## Creates the nested virtual directory and verifies its placeholder blob.
 	## P_STORAGE_ACCOUNT is the Azure storage account name string.
 	_local blob_container_client << _self.new_blob_container_client(
-		p_storage_account)
+		p_cred, p_storage_account)
 	blob_container_client.create_directory(
 		"child/grandchild/grandgrandchild/")
 	_local keep_blob << blob_container_client.get_blob_client(
@@ -185,20 +203,20 @@ _method azure_smoke_test.test_nested_directory_creation(p_storage_account)
 			:string,
 			"The nested directory placeholder blob should exist")
 	_endif
+	write("SUCCESS: test_nested_directory_creation")
 	_return _unset
 _endmethod
 $
 
 _pragma(classify_level=restricted, topic={testing})
-_method azure_smoke_test.test_blob_hierarchy_listing(p_storage_account)
+_method azure_smoke_test.test_blob_hierarchy_listing(p_cred, p_storage_account)
 	## Verifies that the root and child listings expose nested prefixes.
 	## P_STORAGE_ACCOUNT is the Azure storage account name string.
-	_self.test_nested_directory_creation(p_storage_account)
+	_self.test_nested_directory_creation(p_cred, p_storage_account)
 	_local blob_container_client << _self.new_blob_container_client(
-		p_storage_account)
+		p_cred, p_storage_account)
 
 	_local root_items << blob_container_client.list_blobs_by_hierarchy()
-	_self.show_blob_listing(root_items)
 	_if _self.listing_contains?(root_items, "child/", _true).not
 	_then
 		condition.raise(
@@ -209,7 +227,6 @@ _method azure_smoke_test.test_blob_hierarchy_listing(p_storage_account)
 
 	_local child_items << blob_container_client.list_blobs_by_hierarchy(
 		"child")
-	_self.show_blob_listing(child_items)
 	_if _self.listing_contains?(
 		child_items,
 		"child/grandchild/",
@@ -220,20 +237,19 @@ _method azure_smoke_test.test_blob_hierarchy_listing(p_storage_account)
 			:string,
 			"The grandchild directory should be listed as a prefix")
 	_endif
+	write("SUCCESS: test_blob_hierarchy_listing")
 	_return _unset
 _endmethod
 $
 
 _pragma(classify_level=restricted, topic={testing})
-_method azure_smoke_test.test_secret_access()
+_method azure_smoke_test.test_secret_access(secret_client)
 	## Reads the example secret and verifies it appears in the secret listing.
-	.secret_client.get_secret("Example-api-key")
-	write("Listing all the secrets and versions in the key vault")
-	_local secrets << .secret_client.list_secrets()
+	secret_client.get_secret("Example-api-key")
+	_local secrets << secret_client.list_secrets()
 	_local found_secret? << _false
 	_for secret _over secrets.fast_elements()
 	_loop
-		show(secret[1], secret[2])
 		_if secret[1] = "example-api-key"
 		_then
 			found_secret? << _true
@@ -246,35 +262,29 @@ _method azure_smoke_test.test_secret_access()
 			:string,
 			"Example-api-key should be present in the secret listing")
 	_endif
+	write("SUCCESS: test_secret_access")
 	_return _unset
 _endmethod
 $
 
 _pragma(classify_level=restricted, topic={testing})
-_method azure_smoke_test.test_certificate_downloads()
+_method azure_smoke_test.test_certificate_downloads(secret_client, certificate_client)
 	## Checks certificate content types and downloads both certificate formats.
-	_local cert_content_type << .secret_client.get_certificate_content_type(
-		"cert-sw-dev-001")
-	write("Certificate content type 001: ", cert_content_type)
-	.certificate_client.download_certificate(
+	secret_client.get_certificate_content_type("cert-sw-dev-001")
+	certificate_client.download_certificate(
 		"cert-sw-dev-001",
-		"C:\Users\frnkv\Documents\cert-sw-dev-001.cer")
-	write(
-		"Downloaded certificate: ",
-		.secret_client.download_certificate(
-			"cert-sw-dev-001",
-			"C:\Users\frnkv\Documents",
-			"cert-sw-dev-001"))
+		system.temp_file_name("cert-sw-dev-001.cer"))
+	secret_client.download_certificate(
+		"cert-sw-dev-001",
+		system.temp_directory_name,
+		"cert-sw-dev-001")
 
-	cert_content_type << .secret_client.get_certificate_content_type(
+	secret_client.get_certificate_content_type("cert-sw-dev-002")
+	secret_client.download_certificate(
+		"cert-sw-dev-002",
+		system.temp_directory_name,
 		"cert-sw-dev-002")
-	write("Certificate content type 002: ", cert_content_type)
-	write(
-		"Downloaded certificate: ",
-		.secret_client.download_certificate(
-			"cert-sw-dev-002",
-			"C:\Users\frnkv\Documents",
-			"cert-sw-dev-002"))
+	write("SUCCESS: test_certificate_downloads")
 	_return _unset
 _endmethod
 $
@@ -297,21 +307,56 @@ _endmethod
 $
 
 _pragma(classify_level=restricted, topic={testing})
-_private _method azure_smoke_test.new_blob_container_client(p_storage_account)
+_private _method azure_smoke_test.new_blob_container_client(p_cred, p_storage_account)
 	_local blob_service_client << azure_blob_service_client.new(
-		.credential,
+		p_cred,
 		p_storage_account)
 	_return blob_service_client.get_blob_container_client("data")
 _endmethod
 $
 
 _pragma(classify_level=restricted, topic={testing})
-_private _method azure_smoke_test.show_blob_listing(p_items)
-	_for item _over p_items.fast_elements()
-	_loop
-		show(item.name(), item.is_prefix?())
-	_endloop
+_method azure_smoke_test.run_apim_app_role_tests(p_cred)
+	## Runs the APIM smoke-test group. There is an azure demo function available
+	## to use for testing access
+
+	_local api_resource << "api://83b35f89-26d3-4806-8958-206af45ce186/Calculator.Access"
+
+	_local accessToken << p_cred.get_access_token(api_resource)
+	_local hses << http.new("https://apim-sw-dev-gwc-01.azure-api.net/calculator/Calculate?a=1&b=1&operation=add")
+	_local json_string << hses.get({"Authorization", "Bearer "+ accessToken})
+	_local json << json_decoder.new().parse_string(json_string)
+	_if json[:result] <> 2
+	_then
+		write(json_string)
+		condition.raise(
+			:error,
+			:string,
+			"The APIM app-role smoke test failed: expected result 2")
+	_endif
+	write("SUCCESS: run_apim_app_role_tests")
 _endmethod
 $
 
+_pragma(classify_level=restricted, topic={testing})
+_method azure_smoke_test.run_apim_subscription_tests(secret_client)
+	## Runs the APIM smoke-test group. There is an azure demo function available
+	## to use for testing access
+
+	# First a simple test retrieving a secret from Key Vault and using it to call the APIM endpoint
+	_local subscription_id << secret_client.get_secret("subs-calculate")
+	_local hses << http.new("https://apim-sw-dev-gwc-01.azure-api.net/calculator-easy/Calculate?a=1&b=1&operation=add")
+	_local json_string << hses.get({"Ocp-Apim-Subscription-Key", subscription_id})
+
+	_local json << json_decoder.new().parse_string(json_string)
+	_if json[:result] <> 2
+	_then
+		condition.raise(
+			:error,
+			:string,
+			"The APIM subscription smoke test failed: expected result 2")
+	_endif
+	write("SUCCESS: run_apim_subscription_tests")
+_endmethod
+$
 

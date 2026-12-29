@@ -4,6 +4,7 @@ import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -11,12 +12,19 @@ import static org.mockito.Mockito.when;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.time.OffsetDateTime;
+import java.util.List;
 
+import com.azure.core.credential.AccessToken;
+import com.azure.core.credential.TokenCredential;
+import com.azure.core.credential.TokenRequestContext;
+import com.azure.identity.InteractiveBrowserCredential;
 import com.azure.core.util.BinaryData;
 import com.azure.security.keyvault.secrets.SecretClient;
 import com.azure.security.keyvault.secrets.models.KeyVaultSecret;
 import com.azure.storage.blob.BlobClient;
 import com.azure.storage.blob.BlobContainerClient;
+import reactor.core.publisher.Mono;
 import org.mockito.ArgumentCaptor;
 import org.junit.Rule;
 import org.junit.Test;
@@ -25,6 +33,59 @@ import org.junit.rules.TemporaryFolder;
 public class AzureEngineTest {
 	@Rule
 	public TemporaryFolder temporaryFolder = new TemporaryFolder();
+
+	@Test
+	public void accessTokenRequestsDefaultScopeForApiResource() {
+		TokenCredential credential = mock(TokenCredential.class);
+		when(credential.getToken(any(TokenRequestContext.class)))
+			.thenReturn(Mono.just(new AccessToken("access-token", OffsetDateTime.now())));
+		AzureCredentialEngine engine = new AzureCredentialEngine(credential);
+
+		assertEquals("access-token", engine.getAccessToken("api://calculator/.default"));
+
+		ArgumentCaptor<TokenRequestContext> contextCaptor = ArgumentCaptor.forClass(TokenRequestContext.class);
+		verify(credential).getToken(contextCaptor.capture());
+		assertEquals(List.of("api://calculator/.default"), contextCaptor.getValue().getScopes());
+	}
+
+	@Test
+	public void accessTokenRequestsNamedPermissionForApiResource() {
+		TokenCredential credential = mock(TokenCredential.class);
+		when(credential.getToken(any(TokenRequestContext.class)))
+			.thenReturn(Mono.just(new AccessToken("access-token", OffsetDateTime.now())));
+		AzureCredentialEngine engine = new AzureCredentialEngine(credential);
+
+		assertEquals("access-token", engine.getAccessToken("api://calculator/Calculator.Access"));
+
+		ArgumentCaptor<TokenRequestContext> contextCaptor = ArgumentCaptor.forClass(TokenRequestContext.class);
+		verify(credential).getToken(contextCaptor.capture());
+		assertEquals(List.of("api://calculator/Calculator.Access"), contextCaptor.getValue().getScopes());
+	}
+
+	@Test
+	public void accessTokenFailsWhenCredentialReturnsNoToken() {
+		TokenCredential credential = mock(TokenCredential.class);
+		when(credential.getToken(any(TokenRequestContext.class))).thenReturn(Mono.empty());
+		AzureCredentialEngine engine = new AzureCredentialEngine(credential);
+
+		assertThrows(IllegalStateException.class, () -> engine.getAccessToken("api://calculator"));
+	}
+
+	@Test
+	public void interactiveBrowserCredentialUsesInteractiveBrowserProvider() {
+		AzureCredentialEngine engine = AzureCredentialEngine.interactiveBrowser(
+			"client-id", "tenant-id", "http://localhost");
+
+		assertTrue(engine.credential() instanceof InteractiveBrowserCredential);
+	}
+
+	@Test
+	public void interactiveBrowserCredentialAcceptsNamedTokenCache() {
+		AzureCredentialEngine engine = AzureCredentialEngine.interactiveBrowser(
+			"client-id", "tenant-id", "http://localhost", "SmallworldDevTokenCache");
+
+		assertTrue(engine.credential() instanceof InteractiveBrowserCredential);
+	}
 
 	@Test
 	public void secretOperationsKeepValuesAndCertificateFiles() throws Exception {
