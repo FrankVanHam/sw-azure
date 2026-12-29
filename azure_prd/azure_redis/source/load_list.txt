@@ -1,0 +1,2 @@
+azure_redis_subscription
+azure_redis_client

@@ -1,0 +1,2 @@
+azure_app_configuration_setting
+azure_app_configuration_client

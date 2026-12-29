@@ -1,0 +1,123 @@
+_package user
+$
+
+_pragma(classify_level=advanced, topic={cache})
+## Provides runtime string, binary, pub/sub and short-lock operations for Azure Cache for Redis.
+def_slotted_exemplar(:azure_redis_client,
+	{
+		{:java_client, _unset, :readable}
+	}
+)
+$
+
+_pragma(classify_level=advanced, topic={cache})
+_method azure_redis_client.new(p_host, p_port, p_tls,
+	_optional p_username, p_password)
+	## P_HOST is the Redis host. P_PORT is normally 6380 for TLS.
+	## P_USERNAME and P_PASSWORD are optional Redis credentials.
+	_local java_client << az_redis_client.new(
+		p_host,
+		p_port,
+		p_tls,
+		p_username,
+		p_password)
+	_return _clone.init(java_client)
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={cache})
+_method azure_redis_client.set_string(p_key, p_value, _optional p_expiration_seconds)
+	_return .java_client.set_string(p_key, p_value, p_expiration_seconds)
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={cache})
+_method azure_redis_client.get_string(p_key)
+	_return .java_client.get_string(p_key)
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={cache})
+_method azure_redis_client.delete(p_key)
+	_return .java_client.delete(p_key)
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={cache})
+_method azure_redis_client.set_bytes(p_key, p_base64_value, _optional p_expiration_seconds)
+	_return .java_client.set_bytes(p_key, p_base64_value, p_expiration_seconds)
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={cache})
+_method azure_redis_client.get_bytes(p_key)
+	_return .java_client.get_bytes(p_key)
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={cache})
+_method azure_redis_client.exists?(p_key)
+	_return .java_client.exists?(p_key)
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={cache})
+_method azure_redis_client.increment(p_key, _optional p_amount)
+	_return .java_client.increment(p_key, p_amount)
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={cache})
+_method azure_redis_client.decrement(p_key, _optional p_amount)
+	_return .java_client.decrement(p_key, p_amount)
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={cache})
+_method azure_redis_client.get_or_set_string(p_key, p_value, _optional p_expiration_seconds)
+	_return .java_client.get_or_set_string(p_key, p_value, p_expiration_seconds)
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={cache})
+_method azure_redis_client.delete_by_prefix(p_prefix)
+	_return .java_client.delete_by_prefix(p_prefix)
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={cache})
+_method azure_redis_client.acquire_lock?(p_key, p_expiration_seconds)
+	_return .java_client.acquire_lock?(p_key, p_expiration_seconds)
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={cache})
+_method azure_redis_client.renew_lock?(p_key, p_expiration_seconds)
+	_return .java_client.renew_lock?(p_key, p_expiration_seconds)
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={cache})
+_method azure_redis_client.release_lock?(p_key)
+	_return .java_client.release_lock?(p_key)
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={cache})
+_method azure_redis_client.publish(p_channel, p_message)
+	_return .java_client.publish(p_channel, p_message)
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={cache})
+_method azure_redis_client.subscribe(p_channel)
+	_return azure_redis_subscription.new(.java_client.subscribe(p_channel))
+_endmethod
+$
+
+_pragma(classify_level=restricted, topic={cache})
+_private _method azure_redis_client.init(p_java_client)
+	.java_client << p_java_client
+	_return _self
+_endmethod
+$

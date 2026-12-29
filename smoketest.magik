@@ -35,6 +35,8 @@ _private _method azure_smoke_test.init()
 	sw_module_manager.load_module("azure_keyvault")
 	sw_module_manager.load_module("azure_apim")
 	sw_module_manager.load_module("azure_servicebus")
+	sw_module_manager.load_module("azure_app_configuration")
+	sw_module_manager.load_module("azure_redis")
 	_return _self
 _endmethod
 $
@@ -51,15 +53,14 @@ _method azure_smoke_test.run_dev()
 	_self.run_service_bus_queue_tests(cred)
 	_self.run_service_bus_topic_tests(cred)
 	_self.run_service_bus_admin_tests(cred)
+	_self.run_app_configuration_tests(cred)
 _endmethod
 $
 
 _pragma(classify_level=restricted, topic={testing})
 _method azure_smoke_test.run_interactive_login()
 	## run the tests as an interactive user. Make sure to logout first with az so not to confuse the test 'az logout'
-	_local cred << azure_credential.new_for_interactive_browser(
-		"ae6033dc-6a0f-4db6-8a39-1283e8656929", "b5bff123-50e8-475c-962d-a3a7cd0e9791", 
-		"http://localhost", "SWTokenCache")
+	_local cred << azure_credential.new_for_interactive_browser("ae6033dc-6a0f-4db6-8a39-1283e8656929", "b5bff123-50e8-475c-962d-a3a7cd0e9791", "http://localhost", "SWTokenCache")
 	_self.run_blob_storage_tests(cred, "stswdevpubblobgwc001")
 	#_self.run_blob_storage_tests(cred, "stswdevprivblobgwc001")
 	_local secret_client << _self.run_key_vault_tests(cred)
@@ -68,6 +69,7 @@ _method azure_smoke_test.run_interactive_login()
 	_self.run_service_bus_queue_tests(cred)
 	_self.run_service_bus_topic_tests(cred)
 	_self.run_service_bus_admin_tests(cred)
+	_self.run_app_configuration_tests(cred)
 _endmethod
 $
 
@@ -83,6 +85,7 @@ _method azure_smoke_test.run_server()
 	_self.run_service_bus_queue_tests(cred)
 	_self.run_service_bus_topic_tests(cred)
 	_self.run_service_bus_admin_tests(cred)
+	_self.run_app_configuration_tests(cred)
 _endmethod
 $
 
@@ -498,3 +501,44 @@ _method azure_smoke_test.run_service_bus_admin_tests(p_cred)
 	write(administration.get_subscription_dead_letter_message_count("sbt-smallworld-events", "sbts-acounting"))
 _endmethod
 $
+
+_method azure_smoke_test.run_app_configuration_tests(p_cred)
+	## Runs the App Configuration smoke-test group. There is an azure demo function available
+	_local app_config_client << azure_app_configuration_client.new(
+		p_cred,
+		"https://appcs-sw-dev-gwc-001.azconfig.io")
+	_local config_setting << app_config_client.get_setting("smallworld/database/settings")
+	_local json << json_decoder.new().parse_string(config_setting.value())
+	_if json[:cache_memory] _is _unset
+	_then
+		condition.raise(
+			:error,
+			:string,
+			"The App Configuration smoke test failed: expected value 'Value1', but got _unset")
+	_else
+		write("SUCCESS: run_app_configuration_tests reception succeeded")
+	_endif
+
+	# show all settings with label v1 and key prefix smallworld/
+	_local settings << app_config_client.list_settings(unset, "smallworld/")
+	_if settings.empty?
+	_then
+			condition.raise(
+				:error,
+				:string,
+				"The App Configuration smoke test failed: expected settings with label v1 and key prefix smallworld/, but got empty list")	
+	_else
+		write("SUCCESS: run_app_configuration_tests reception succeeded for list_settings with label v1 and key prefix smallworld/")
+	_endif 
+
+	_local flag << app_config_client.get_setting(".appconfig.featureflag/use-meridian-api")
+	_if flag _is _unset _orif flag.feature_enabled? <> _true
+	_then
+			condition.raise(
+				:error,
+				:string,
+				"The App Configuration smoke test failed: expected feature flag use-meridian-api to be enabled, but got _unset or disabled")
+	_else
+		write("SUCCESS: run_app_configuration_tests reception succeeded for feature flag use-meridian-api")
+	_endif
+_endmethod

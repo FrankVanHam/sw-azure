@@ -1,0 +1,11 @@
+azure_app_configuration	1
+description
+	provides runtime access to Azure App Configuration settings and feature flags
+end
+requires
+	azure_credential
+	azure_keyvault
+end
+requires_java
+	com.fvh.sw.azure.support
+end

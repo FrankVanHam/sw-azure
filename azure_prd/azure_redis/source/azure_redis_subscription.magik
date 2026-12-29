@@ -1,0 +1,42 @@
+_package user
+$
+
+_pragma(classify_level=advanced, topic={cache})
+## Receives messages from an Azure Cache for Redis pub/sub channel.
+def_slotted_exemplar(:azure_redis_subscription,
+	{
+		{:java_subscription, _unset, :readable}
+	}
+)
+$
+
+_pragma(classify_level=advanced, topic={cache})
+_method azure_redis_subscription.new(p_java_subscription)
+	_return _clone.init(p_java_subscription)
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={cache})
+_method azure_redis_subscription.receive()
+	_return .java_subscription.receive()
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={cache})
+_method azure_redis_subscription.unsubscribe()
+	_return .java_subscription.unsubscribe()
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={cache})
+_method azure_redis_subscription.stopped?()
+	_return .java_subscription.is_stopped?()
+_endmethod
+$
+
+_pragma(classify_level=restricted, topic={cache})
+_private _method azure_redis_subscription.init(p_java_subscription)
+	.java_subscription << p_java_subscription
+	_return _self
+_endmethod
+$

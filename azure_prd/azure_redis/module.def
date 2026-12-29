@@ -1,0 +1,7 @@
+azure_redis	1
+description
+	provides runtime access to Azure Cache for Redis
+end
+requires_java
+	com.fvh.sw.azure.support
+end

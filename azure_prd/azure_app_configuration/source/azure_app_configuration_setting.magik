@@ -1,0 +1,78 @@
+_package user
+$
+
+_pragma(classify_level=advanced, topic={configuration})
+## Represents a setting returned by Azure App Configuration.
+def_slotted_exemplar(:azure_app_configuration_setting,
+	{
+		{:java_setting, _unset, :readable}
+	}
+)
+$
+
+_pragma(classify_level=advanced, topic={configuration})
+_private _method azure_app_configuration_setting.init(p_java_setting)
+	.java_setting << p_java_setting
+	_return _self
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={configuration})
+_method azure_app_configuration_setting.new(p_java_setting)
+	_return _clone.init(p_java_setting)
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={configuration})
+_method azure_app_configuration_setting.key()
+	_return .java_setting.key()
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={configuration})
+_method azure_app_configuration_setting.label()
+	_return .java_setting.label()
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={configuration})
+_method azure_app_configuration_setting.value()
+	_return .java_setting.value()
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={configuration})
+_method azure_app_configuration_setting.content_type()
+	_return .java_setting.content_type()
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={configuration})
+_method azure_app_configuration_setting.feature_flag?
+	_return .java_setting.is_feature_flag?
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={configuration})
+_method azure_app_configuration_setting.feature_id()
+	_return .java_setting.feature_id()
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={configuration})
+_method azure_app_configuration_setting.feature_enabled?
+	_return .java_setting.feature_enabled?
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={configuration})
+_method azure_app_configuration_setting.from_cache?
+	_return .java_setting.from_cache?
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={configuration})
+_method azure_app_configuration_setting.feature_conditions()
+	_return .java_setting.feature_conditions()
+_endmethod
+$
