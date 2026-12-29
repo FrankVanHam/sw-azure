@@ -11,17 +11,18 @@ smallworld_product.add_product("C:\Users\beheerder\Documents\GitHub\sw-azure\azu
 sw_module_manager.load_module(:azure_keyvault)
 sw_module_manager.load_module(:azure_blob_storage)
 sw_module_manager.load_module(:azure_blob_storage)
-sw_module_manager.load_module(::azure_apim)
+sw_module_manager.load_module(:azure_apim)
 ```
 
 The product contains the following modules:
 * azure_credential: this module contains the code to identify with Azure. This is a base requirement for any interaction with Azure.
 * azure_keyvault: this module provides support for reading, writing and listing secrets and certificates.
 * azure_blob_storage: this module provides support for readling, writing and listing blobs (files) in the Azure blob storage.
+* azure_apim: this module enables the java http module enabling access to APIs
 
 # Identity
 
-Azure services require an identity for authentication, and the assigned roles or permissions determine authorization.
+Azure services require an identity for authentication and the assigned roles or permissions determine authorization.
 The `azure_credential` module provides credentials for Azure-hosted workloads and developer environments.
 
 The following credential types are available:
@@ -31,13 +32,14 @@ The following credential types are available:
 * **Interactive app identity**: Uses an Azure App registration and interactive browser authentication. The credential identifies an Azure Application (representing your application) and delegates access to the signed-in user. This supports APIM authorization by app role as well as other delegated authorization scenarios.
 
 ## which one to use?
-The general advice is that your sourcecode should detect if it is running in a VM server environment or in a local development environment.
-If you is running in a VM environment you should use **Managed identity**. In some companies even the developers work on a VM server, in that case this managed identity is all you need. 
-If you are running in a development environment, that has no managed identity, then you could try to use **Default identity** and ask the Azure admin to assign appropriate rights for your group to access the resource in the development environment. If that works, fine. If security is more tight using app roles for fine authentication control, then you have ask the Azure admin to register an App in Azure for your application and set it up so you get delegated the roles and authentication you need. This document is not a Azure guideline document, so we trust your Azure admin to know how to handle this.
+The general advice is that your sourcecode should detect if it is running in a VM server environment or in a local development environment.  
+If you are running in a VM environment you should use **Managed identity**. In some companies even the developers work on a VM server, in that case this managed identity is all you need.  
+If you are running in a development environment, that has no managed identity, then you could try to use **Default identity** and ask the Azure admin to assign appropriate rights for your group to access the resource in the development environment. If that works, fine. If security is more tight using app roles for fine authentication control, then you have ask the Azure admin to register an App in Azure for your application and set it up so you get delegated the roles and authentication you need.   
+This document is not a Azure guideline document, so we trust your Azure admin to know how to handle this.
 
 Typical use:
 ### System Managed Identity
-prep: 
+Preparation: 
 * In Azure create a VM.
 * on the VM activate the system assigned managed identity
 ```
@@ -45,7 +47,7 @@ _global cred << azure_credential.new_with_managed_identity()
 ```
 
 ### User Managed Identity
-prep:
+Preparation:
 * Create a user managed identity: id-sw-dev-gwc-001
 * note the client id: e.g. "4f4297be-ae63-49ed-86cf-ac98d953a158"
 * Add the user managed identity to the VM
@@ -53,14 +55,14 @@ prep:
 cred << azure_credential.new_with_client_id("4f4297be-ae63-49ed-86cf-ac98d953a158")
 ```
 ### Developer Managed Identity (Default)
-The default identity uses a chain of different ways to retrieve the identity, including a System Managed Identity. That means that during development the developer can provide their own credentials and when deployed the system managed identity will be used.
-prep:
+The default identity uses a chain of different ways to retrieve the identity, including a System Managed Identity. That means that during development the developer can provide their own credentials and when deployed the system managed identity will be used.  
+Preparation:
 * In Azure create a group e.g.: sg-sw-dev-smallworld-dev
 * Add yourself to that group
 * open command prompt
 * login using the Azure cli:
 1) "az login" or
-2) "az login --username johndoe@contoso.com --password VerySecret" or  
+2) "az login --username johndoe@contoso.com --password "VerySecret" or  
 3) "az login --help" for assistance
 * you can close the command prompt. The identity is stored in the windows session until you logoff
 
@@ -69,8 +71,8 @@ _global cred << azure_credential.new_with_default_identity()
 ```
 ### Interactive App Identity
 The interactive app identity will popup a browser and let you use MFA and SSO to authenticate and further authorise as an Azure app that is representing your Smallworld application. 
-prep:
-* In Azure create an App registration for the app.
+Preparation:
+* In Azure create an App registration for your Smallworld application.
 * Assign your user (better: group) to it
 * Assign delegation and user impersonations ar required
 
@@ -88,7 +90,7 @@ The token cache is optional. You could use it if you find that the browser authe
 The module azure_keyvault contains clients for Key Vault secrets and certificates. A client is linked to a key vault.
 
 ## creating a demo keyvault
-prep:
+Preparation:
 * add keyvault: e.g.: kv-sw-dev-gwc-001
 * Permission model: Azure role-based access control
 * Connectivity method: Public endpoint (all networks)
@@ -112,7 +114,7 @@ _global sec << cl.get_secret("example-api-key")
 ```
 
 ## Certificates
-prep:
+Preparation:
 * create two self-signed certificate (as an example) with PKCS #12 and PEM as Content Type. Name them kv-sw-dev-gwc-001, kv-sw-dev-gwc-002.
 assign access using Access Control (IAM):
 * for a system managed identity, assign that identity the role "Key Vault Certificate User"
@@ -151,8 +153,8 @@ containers, directories, and blobs.
 ### Creating a storage account and container
 
 Preparation:
-* Create a storage account.
-* Create a container in the storage account.
+* Create a storage account, e.g.: stswdevgwc001
+* Create a container in the storage account, e.g.: data
 * Assign the required Azure role at account or container scope:
   * use "Storage Blob Data Contributor" to read, write, and delete blobs;
   * use "Storage Blob Data Reader" for read-only access.
@@ -171,7 +173,7 @@ _global cred << azure_credential.new_with_default_identity()
 _global storage << azure_blob_service_client.new(
 	cred,
 	"stswdevgwc001")
-_global container << storage.get_blob_container_client("example")
+_global container << storage.get_blob_container_client("data")
 ```
 
 ### Uploading and downloading a blob
@@ -260,11 +262,11 @@ Attempting to delete a non-empty directory raises
 `:azure_blob_directory_not_empty`.
 
 # APIM
-The module azure_apim does not contain code, it draws in the core Smallworld HTTPS support module.
+The module azure_apim does not contain magik code, it loads the core Smallworld HTTPS module.
 Details of how to connect to you Azure API management system should be provided by your Azure admin.
 
-As examples:
-## Access using app rols.
+Examples:
+## Access using app roles
 Note that we require an interactive browser login to authorise as an Azure app.
 Use the api resource id to request delegated acccess to the API.
 The API resource must include the permission at the end: use `/.default` when
