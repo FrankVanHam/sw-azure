@@ -44,7 +44,8 @@ This repository exposes Azure Java SDK functionality to Smallworld Magik through
 ## Domain and condition rules
 
 - Consult `.okf/` before making domain or core Magik changes.
-- The developer should have generated Open Knowledge Format files for the sourcecode and conditions in the `.okf\` directory. This will substantially speedup AI agent development.
+- The developer should have generated Open Knowledge Format files for the sourcecode and conditions in the `.okf/` directory using the [sw-ai-dev](https://github.com/FrankVanHam/sw-ai-dev) product. This will substantially speedup AI agent development.
 - Read `.okf/magik-sources/index.md` for source metadata and `.okf/magik-conditions/index.md` for condition categories.
 - If repository code conflicts with `.okf/`, treat `.okf/` as authoritative and surface the discrepancy.
+- The developer should have copied the magik skills from [sw-ai-dev](https://github.com/FrankVanHam/sw-ai-dev) product in the `.github/` directory.
 - Use existing Magik conditions consistently instead of raising generic `:error`.
