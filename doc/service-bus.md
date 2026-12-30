@@ -10,9 +10,11 @@ sw_module_manager.load_module(:azure_servicebus)
 ```
 
 Preparation:
-* create a Service Bus (namespace)
-* Add a queue
-* Add a topic and one or two subscriptions.
+* Create the Service Bus namespace `sb-sw-deb-gwc`
+  (`sb-sw-deb-gwc.servicebus.windows.net`).
+* Add the queue `sbq-smallworld-jobs`.
+* Add the topic `sbt-smallworld-events` with subscriptions
+  `sbts-acounting` and `sbts-processing`.
 
 Create a namespace client:
 
@@ -20,7 +22,7 @@ Create a namespace client:
 _global cred << azure_credential.new_with_default_identity()
 _global service_bus << azure_service_bus_client.new(
 	cred,
-	"my-namespace.servicebus.windows.net")
+	"sb-sw-deb-gwc.servicebus.windows.net")
 ```
 
 The fully qualified namespace is the Service Bus namespace host name shown in
@@ -29,14 +31,29 @@ the Azure portal. Assign the Azure role "Azure Service Bus Data Sender" or
 operations also require Azure Service Bus Data Owner or the corresponding
 management permissions for the operations being performed.
 
+These examples send or settle messages on live entities. Use a dedicated test
+namespace or coordinate with other users before running them. Session examples
+also require a queue configured for sessions.
+
 ## Queues
 
 Create a queue sender and send a JSON message. The helper sets the
 `application/json` content type:
 
 ```
-_global sender << service_bus.create_queue_sender("orders")
+_global sender << service_bus.create_queue_sender("sbq-smallworld-jobs")
 sender.send_json("{\"event\":\"order-created\",\"orderId\":123}")
+sender.close()
+```
+
+The smoke test instead sends a message object containing the following JSON:
+
+```
+_global sender << service_bus.create_queue_sender("sbq-smallworld-jobs")
+_global json_string << json_encoder.new().generate_string(
+	hash_table.new_with(:id, 0, :text, "Hello World"))
+_global message << azure_service_bus_message.new_json(json_string)
+sender.send(message)
 sender.close()
 ```
 
@@ -50,7 +67,7 @@ message.set_correlation_id("request-456")
 message.set_subject("order-created")
 message.set_application_property("region", "eu-west")
 
-_global sender << service_bus.create_queue_sender("orders")
+_global sender << service_bus.create_queue_sender("sbq-smallworld-jobs")
 sender.send(message)
 sender.close()
 ```
@@ -65,7 +82,7 @@ _global json_message << azure_service_bus_message.new_json(
 _global xml_message << azure_service_bus_message.new_xml(
 	"<order><id>123</id></order>")
 
-_global sender << service_bus.create_queue_sender("orders")
+_global sender << service_bus.create_queue_sender("sbq-smallworld-jobs")
 sender.send(json_message)
 sender.send(xml_message)
 sender.close()
@@ -75,7 +92,7 @@ For simple sends, `sender.send_json(body)` and `sender.send_xml(body)` set
 `application/json` and `application/xml` automatically:
 
 ```
-_global sender << service_bus.create_queue_sender("orders")
+_global sender << service_bus.create_queue_sender("sbq-smallworld-jobs")
 sender.send_json("{\"orderId\":123}")
 sender.send_xml("<order><id>123</id></order>")
 sender.close()
@@ -85,10 +102,10 @@ Create a receive-and-settle receiver with peek-lock mode:
 
 ```
 _global receiver << service_bus.create_queue_receiver(
-	"orders",
+	"sbq-smallworld-jobs",
 	"peek_lock")
 
-_for message _over receiver.receive_messages(10, 30).fast_elements()
+_for message _over receiver.receive_messages(1, 50).fast_elements()
 _loop
 	write(message.content_type())
 	write(message.body())
@@ -124,7 +141,7 @@ Receive the dead-letter subqueue for a queue:
 
 ```
 _global dlq << service_bus.create_queue_receiver(
-	"orders",
+	"sbq-smallworld-jobs",
 	"peek_lock",
 	"dead_letter")
 ```
@@ -195,7 +212,7 @@ session receiver and accept a known session or the next available session:
 
 ```
 _global session_receiver << service_bus.create_queue_session_receiver(
-	"orders",
+	"sbq-smallworld-jobs",
 	"peek_lock")
 
 _global session << session_receiver.accept_session("order-123")
@@ -216,8 +233,19 @@ methods on it. Close both the session receiver and accepted receiver when done.
 Send a JSON message to a topic:
 
 ```
-_global topic_sender << service_bus.create_topic_sender("order-events")
+_global topic_sender << service_bus.create_topic_sender("sbt-smallworld-events")
 topic_sender.send_json("{\"event\":\"order-created\"}")
+topic_sender.close()
+```
+
+The smoke test sends this message object to the same topic:
+
+```
+_global topic_sender << service_bus.create_topic_sender("sbt-smallworld-events")
+_global json_string << json_encoder.new().generate_string(
+	hash_table.new_with(:id, 0, :event, "Hello World"))
+_global message << azure_service_bus_message.new_json(json_string)
+topic_sender.send(message)
 topic_sender.close()
 ```
 
@@ -225,11 +253,11 @@ Receive from a subscription:
 
 ```
 _global subscription << service_bus.create_subscription_receiver(
-	"order-events",
-	"eu-west",
+	"sbt-smallworld-events",
+	"sbts-acounting",
 	"peek_lock")
 
-_for message _over subscription.receive_messages(10, 30).fast_elements()
+_for message _over subscription.receive_messages(1, 50).fast_elements()
 _loop
 	subscription.complete(message)
 _endloop
@@ -250,13 +278,13 @@ operational monitoring:
 ```
 _global administration << service_bus.create_administration_client()
 
-write(administration.queue_exists?("new-orders"))
-write(administration.topic_exists?("order-events"))
-write(administration.subscription_exists?("order-events", "eu-west"))
-write(administration.get_queue_active_message_count("new-orders"))
-write(administration.get_queue_dead_letter_message_count("new-orders"))
-write(administration.get_subscription_active_message_count("order-events", "eu-west"))
-write(administration.get_subscription_dead_letter_message_count("order-events", "eu-west"))
+write(administration.queue_exists?("sbq-smallworld-jobs"))
+write(administration.topic_exists?("sbt-smallworld-events"))
+write(administration.subscription_exists?("sbt-smallworld-events", "sbts-acounting"))
+write(administration.get_queue_active_message_count("sbq-smallworld-jobs"))
+write(administration.get_queue_dead_letter_message_count("sbq-smallworld-jobs"))
+write(administration.get_subscription_active_message_count("sbt-smallworld-events", "sbts-acounting"))
+write(administration.get_subscription_dead_letter_message_count("sbt-smallworld-events", "sbts-acounting"))
 
 administration.close()
 ```

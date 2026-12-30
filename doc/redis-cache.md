@@ -11,7 +11,8 @@ sw_module_manager.load_module(:azure_redis)
 ```
 
 Preparation:
-* create a Azure Managed Redis
+* Create Azure Managed Redis `amr-sw-dev` with host
+  `amr-sw-dev.germanynorth.redis.azure.net`, TLS port `10000`.
 * setup IAM to allow access through you user group and managed instances
 * do not forget to setup user authorisation for each user and managed identity that requires access. It feels like double work, but it is required.
 
@@ -28,8 +29,8 @@ endpoint and port configured for that cache.
 _global cred << azure_credential.new_with_managed_identity()
 _global redis << azure_redis_client.new(
 	cred,
-	"example.redis.cache.windows.net",
-	6380,
+	"amr-sw-dev.germanynorth.redis.azure.net",
+	10000,
 	_true)
 ```
 
@@ -47,8 +48,8 @@ embedding it in source code:
 
 ```
 _global redis << azure_redis_client.new_with_access_key(
-	"example.redis.cache.windows.net",
-	6380,
+	"amr-sw-dev.germanynorth.redis.azure.net",
+	10000,
 	_true,
 	_unset,
 	access_key)
@@ -65,15 +66,19 @@ access must be provisioned outside the desktop application.
 
 ## Strings and expiration
 
-Set and retrieve a namespaced value:
+These examples write to and delete keys in the live cache. Use a dedicated test
+cache or coordinate with other users before running them.
+
+Set and retrieve the smoke-test value with a 60-second expiration:
 
 ```
 redis.set_string(
-	"smallworld:desktop:user:123:map",
-	"eu-west")
+	"smoketest-key",
+	"smoketest-value",
+	60)
 
 write(redis.get_string(
-	"smallworld:desktop:user:123:map"))
+	"smoketest-key"))
 ```
 
 Set a value for a limited time:
@@ -88,8 +93,8 @@ redis.set_string(
 Check for a key and delete it:
 
 ```
-write(redis.exists?("smallworld:desktop:user:123:map"))
-redis.delete("smallworld:desktop:user:123:map")
+write(redis.exists?("smoketest-key"))
+redis.delete("smoketest-key")
 ```
 
 The optional expiration argument is in seconds.
@@ -100,16 +105,17 @@ Binary values are passed as Base64 strings. This keeps the Magik API text-safe
 while preserving the original bytes:
 
 ```
-redis.set_bytes(
-	"smallworld:export:job:123",
-	"AAEC/w==",
-	3600)
+_global bytes_in << byte_vector.new_with(123, 12, 22)
+_global encoder << sw:base64_converter.new_binary_to_text()
+redis.set_bytes("smallworld:payload:123", encoder.translate(bytes_in), 3600)
 
-_global base64 << redis.get_bytes(
-	"smallworld:export:job:123")
+_global base64 << redis.get_bytes("smallworld:payload:123")
+_global decoder << sw:base64_converter.new_text_to_binary()
+_global bytes_out << decoder.translate(base64)
+write(bytes_in.eq?(bytes_out))
 ```
 
-The application can use `base64` to reconstruct a byte array or file payload.
+As in the smoke test, the encoded value is decoded back to a byte vector.
 
 ## Counters and atomic get-or-set
 

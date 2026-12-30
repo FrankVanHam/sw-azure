@@ -3,12 +3,18 @@ The module azure_apim does not contain magik code, it loads the core Smallworld 
 Details of how to connect to you Azure API management system should be provided by your Azure admin.
 
 Preparation:
-* Create API management service
-* create an Azure function (for example a caluclator API)
-* Create an App registration for the calculation
-* Add your user group and managed identities with the required approle
-* add the function to the API as https://apim-sw-dev-gwc-01.azure-api.net/calculator/ and protect it with a policy requiring a certain approle
-* add the function to the API as https://apim-sw-dev-gwc-01.azure-api.net/calculator-easy/ and protect it with a an subscription key and store it in the key vault
+* Create the API Management service `apim-sw-dev-gwc-01`.
+* Create an Azure Function implementing the calculator API.
+* Configure an app registration exposing the calculator permission
+  `api://83b35f89-26d3-4806-8958-206af45ce186/Calculator.Access`.
+* Add your user group and managed identities with the required app role.
+* Expose the function as `https://apim-sw-dev-gwc-01.azure-api.net/calculator/`
+  and protect it with a policy requiring the app role.
+* Also expose it as `https://apim-sw-dev-gwc-01.azure-api.net/calculator-easy/`,
+  protect it with a subscription key, and store the key as `subs-calculate`
+  in Key Vault `kv-sw-dev-gwc-001`.
+
+The smoke test does not specify the Function or app registration names.
 
 
 Examples:
@@ -43,7 +49,7 @@ _method azure_smoke_test.run_apim_subscription_tests(secret_client)
 	_local hses << http.new("https://apim-sw-dev-gwc-01.azure-api.net/calculator-easy/Calculate?a=1&b=1&operation=add")
 	_local json_string << hses.get({"Ocp-Apim-Subscription-Key", subscription_id})
 	_local json << json_decoder.new().parse_string(json_string)
-	_write("1 + 1 = ", json[:result])
+	write("1 + 1 = ", json[:result])
 _endmethod
 $
 ```

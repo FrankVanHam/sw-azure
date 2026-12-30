@@ -11,8 +11,14 @@ sw_module_manager.load_module(:azure_app_configuration)
 ```
 
 Preparation:
-* Create an App Configuration
-* set values and featureflags
+* Create App Configuration `appcs-sw-dev-gwc-001` at
+  `https://appcs-sw-dev-gwc-001.azconfig.io`.
+* Create the unlabelled setting `smallworld/database/settings` containing
+  JSON with a `cache_memory` property.
+* Create and enable the unlabelled feature flag `use-meridian-api`.
+
+The labelled settings and other keys below are illustrative and require
+separate preparation.
 
 Create an App Configuration credential and client. In a production Azure VM,
 use managed identity. For development environments, default identity can use
@@ -117,12 +123,11 @@ Read feature flag information using a setting whose key starts with
 
 ```
 _global flag << app_config.get_setting(
-	".appconfig.featureflag/network-tools",
-	"production")
+	".appconfig.featureflag/use-meridian-api")
 
 _if flag.feature_flag? _andif flag.feature_enabled?
 _then
-	write("Network tools are enabled")
+	write("Meridian API is enabled")
 _endif
 
 write(flag.feature_id())

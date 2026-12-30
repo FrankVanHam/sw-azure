@@ -60,6 +60,7 @@ _method azure_smoke_test.run_dev()
 	_self.run_service_bus_topic_tests(cred)
 	_self.run_service_bus_admin_tests(cred)
 	_self.run_app_configuration_tests(cred)
+	_self.run_redis_tests(cred)
 _endmethod
 $
 
@@ -96,6 +97,7 @@ _method azure_smoke_test.run_server()
 	_self.run_service_bus_topic_tests(cred)
 	_self.run_service_bus_admin_tests(cred)
 	_self.run_app_configuration_tests(cred)
+	_self.run_redis_tests(cred)
 _endmethod
 $
 

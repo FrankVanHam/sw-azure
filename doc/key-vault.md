@@ -3,11 +3,13 @@ The module azure_keyvault contains clients for Key Vault secrets and certificate
 
 ## creating a demo keyvault
 Preparation:
-* add keyvault: e.g.: kv-sw-dev-gwc-001
+* Add the Key Vault `kv-sw-dev-gwc-001`.
 * Permission model: Azure role-based access control
 * Connectivity method: Public endpoint (all networks)
 * Use Access control (IAM) to assign role "Key Vault Administrator" to yourself
 * create a secret 'example-api-key' with value "AB1234567890YZ"
+* Store the APIM subscription key in a secret named `subs-calculate` if
+  running the APIM subscription example.
 
 assign access using Access Control (IAM):
 * for a system managed identity, assign that identity the role "Key Vault Secrets User"
@@ -21,13 +23,14 @@ _global cred << azure_credential.new_with_managed_identity()
 # create client for the particular keyvault
 _global cl << azure_secret_client.new(cred, "kv-sw-dev-gwc-001")
 # get the secret
-_global sec << cl.get_secret("example-api-key")
+_global sec << cl.get_secret("Example-api-key")
 "AB1234567890YZ"
 ```
 
 ## Certificates
 Preparation:
-* create two self-signed certificate (as an example) with PKCS #12 and PEM as Content Type. Name them kv-sw-dev-gwc-001, kv-sw-dev-gwc-002.
+* Create two self-signed certificates named `cert-sw-dev-001` and
+  `cert-sw-dev-002`, with PKCS #12 and PEM content types.
 assign access using Access Control (IAM):
 * for a system managed identity, assign that identity the role "Key Vault Certificate User"
 * for a user managed identity, assign that identity the role "Key Vault Certificate User"
@@ -38,7 +41,9 @@ Load module `azure_keyvault` to download a public certificate:
 ```
 sw_module_manager.load_module(:azure_keyvault)
 _global cert_client << azure_certificate_client.new(cred, "kv-sw-dev-gwc-001")
-cert_client.download_certificate("example-certificate", "C:\temp\certificate.cer")
+cert_client.download_certificate(
+	"cert-sw-dev-001",
+	system.temp_file_name("cert-sw-dev-001.cer"))
 ```
 
 The credential needs permission to read certificates. The download overwrites
@@ -54,6 +59,9 @@ private keys; protect the downloaded file. The download overwrites an existing f
 for unsupported content types.
 
 ```
-_global saved_name << cl.download_certificate("example-certificate", "C:\temp", "certificate")
+_global saved_name << cl.download_certificate(
+	"cert-sw-dev-001",
+	system.temp_directory_name,
+	"cert-sw-dev-001")
 ```
 

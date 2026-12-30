@@ -80,3 +80,6 @@ Documents developer identity and logging practices for testing Azure integration
 Explains how to build and package the Java interop bundles that let Magik call the Azure Java SDKs.
 
 [Read the building the Java product documentation](doc/building-java.md)
+
+## smoketest
+in the repo a smoketest magik is added that I use personally to test against a dev Azure environment. A [draw io document](./sw_azure.drawio) shows the 'architecture' of the dev Azure environment.

@@ -53,13 +53,17 @@ Preparation:
 * In Azure create an App registration for your Smallworld application.
 * Assign your user (better, your group) to it
 * Assign delegation and user impersonations ar required
+* For the smoke-test environment, use the app registration with client ID
+  `ae6033dc-6a0f-4db6-8a39-1283e8656929` in tenant
+  `b5bff123-50e8-475c-962d-a3a7cd0e9791`, configured with redirect URL
+  `http://localhost`. The registration's name is not specified in the smoke test.
 
 ```
 _global cred << azure_credential.new_for_interactive_browser(
-		p_client_id,
-		p_tenant_id,
-		p_redirect_url,
-		p_token_cache_name)
+		"ae6033dc-6a0f-4db6-8a39-1283e8656929",
+		"b5bff123-50e8-475c-962d-a3a7cd0e9791",
+		"http://localhost",
+		"SWTokenCache")
 ```
 The token cache is optional. You could use it if you find that the browser authentication pops up too much during development.
 
