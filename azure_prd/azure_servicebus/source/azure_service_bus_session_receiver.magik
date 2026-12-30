@@ -2,6 +2,8 @@ _package user
 $
 
 _pragma(classify_level=advanced, topic={messaging})
+## Accepts Service Bus sessions and returns receivers for accepted sessions.
+## Service Bus errors propagate as java_error.
 def_slotted_exemplar(:azure_service_bus_session_receiver,
 	{
 		{:java_session_receiver, _unset, :readable}
@@ -11,12 +13,17 @@ $
 
 _pragma(classify_level=restricted, topic={messaging})
 _method azure_service_bus_session_receiver.new(p_java_session_receiver)
+	## Wraps P_JAVA_SESSION_RECEIVER and returns an
+	## azure_service_bus_session_receiver.
 	_return _clone.init(p_java_session_receiver)
 _endmethod
 $
 
 _pragma(classify_level=advanced, topic={messaging})
 _method azure_service_bus_session_receiver.accept_next_session()
+	## Accepts the next available session and returns an
+	## azure_service_bus_receiver for it. Service Bus errors are raised as
+	## java_error.
 	_return azure_service_bus_receiver.new(
 		.java_session_receiver.accept_next_session())
 _endmethod
@@ -24,6 +31,9 @@ $
 
 _pragma(classify_level=advanced, topic={messaging})
 _method azure_service_bus_session_receiver.accept_session(p_session_id)
+	## Accepts P_SESSION_ID, a session identifier string, and returns an
+	## azure_service_bus_receiver for that session. Service Bus errors are
+	## raised as java_error.
 	_return azure_service_bus_receiver.new(
 		.java_session_receiver.accept_session(p_session_id))
 _endmethod
@@ -31,12 +41,14 @@ $
 
 _pragma(classify_level=advanced, topic={messaging})
 _method azure_service_bus_session_receiver.close()
+	## Closes the session receiver. Returns _unset.
 	.java_session_receiver.close()
 _endmethod
 $
 
 _pragma(classify_level=restricted, topic={messaging})
 _private _method azure_service_bus_session_receiver.init(p_java_session_receiver)
+	## Initialises this wrapper with P_JAVA_SESSION_RECEIVER.
 	.java_session_receiver << p_java_session_receiver
 	_return _self
 _endmethod

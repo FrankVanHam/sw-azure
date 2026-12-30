@@ -2,6 +2,8 @@ _package user
 $
 
 _pragma(classify_level=advanced, topic={messaging})
+## Represents a Service Bus message with optional identifiers, metadata, and
+## scheduled enqueue time. Service Bus SDK errors propagate as java_error.
 def_slotted_exemplar(:azure_service_bus_message,
 	{
 		{:java_message, _unset, :readable}
@@ -11,77 +13,96 @@ $
 
 _pragma(classify_level=advanced, topic={messaging})
 _method azure_service_bus_message.new(p_body)
+	## Creates a message with P_BODY, a string. Returns an
+	## azure_service_bus_message. The body is not serialized.
 	_return _clone.init(az_service_bus_message.new(p_body))
 _endmethod
 $
 
 _pragma(classify_level=advanced, topic={messaging})
 _method azure_service_bus_message.new_json(p_json)
-	## Creates a message containing P_JSON as text and sets its content type
-	## to "application/json". This does not serialize or validate the JSON.
+	## Creates a message containing P_JSON, a string, as text and sets its
+	## content type to "application/json". The JSON is not serialized or
+	## validated. Returns an azure_service_bus_message.
 	_return _clone.init(az_service_bus_message.new_json(p_json))
 _endmethod
 $
 
 _pragma(classify_level=advanced, topic={messaging})
 _method azure_service_bus_message.new_xml(p_xml)
-	## Creates a message containing P_XML as text and sets its content type
-	## to "application/xml". This does not serialize or validate the XML.
+	## Creates a message containing P_XML, a string, as text and sets its
+	## content type to "application/xml". The XML is not serialized or
+	## validated. Returns an azure_service_bus_message.
 	_return _clone.init(az_service_bus_message.new_xml(p_xml))
 _endmethod
 $
 
 _pragma(classify_level=advanced, topic={messaging})
 _method azure_service_bus_message.set_session_id(p_session_id)
+	## Sets P_SESSION_ID, a string, as the message session identifier.
+	## Returns _self for method chaining.
 	_return _self.init_java_result(.java_message.set_session_id(p_session_id))
 _endmethod
 $
 
 _pragma(classify_level=advanced, topic={messaging})
 _method azure_service_bus_message.set_correlation_id(p_correlation_id)
+	## Sets P_CORRELATION_ID, a string, as the message correlation identifier.
+	## Returns _self for method chaining.
 	_return _self.init_java_result(.java_message.set_correlation_id(p_correlation_id))
 _endmethod
 $
 
 _pragma(classify_level=advanced, topic={messaging})
 _method azure_service_bus_message.set_message_id(p_message_id)
+	## Sets P_MESSAGE_ID, a string, as the message identifier. Returns _self
+	## for method chaining.
 	_return _self.init_java_result(.java_message.set_message_id(p_message_id))
 _endmethod
 $
 
 _pragma(classify_level=advanced, topic={messaging})
 _method azure_service_bus_message.set_subject(p_subject)
+	## Sets P_SUBJECT, a string, as the message subject. Returns _self for
+	## method chaining.
 	_return _self.init_java_result(.java_message.set_subject(p_subject))
 _endmethod
 $
 
 _pragma(classify_level=advanced, topic={messaging})
 _method azure_service_bus_message.set_content_type(p_content_type)
+	## Sets P_CONTENT_TYPE, a MIME content type string. Returns _self for
+	## method chaining.
 	_return _self.init_java_result(.java_message.set_content_type(p_content_type))
 _endmethod
 $
 
 _pragma(classify_level=advanced, topic={messaging})
 _method azure_service_bus_message.set_application_property(p_name, p_value)
+	## Sets the application property named by P_NAME to P_VALUE, both strings.
+	## Returns _self for method chaining.
 	_return _self.init_java_result(.java_message.set_application_property(p_name, p_value))
 _endmethod
 $
 
 _pragma(classify_level=advanced, topic={messaging})
 _method azure_service_bus_message.set_scheduled_enqueue_time(p_iso_time)
+	## Sets the scheduled enqueue time to P_ISO_TIME, an ISO 8601 timestamp
+	## string. Returns _self for method chaining.
 	_return _self.init_java_result(.java_message.set_scheduled_enqueue_time(p_iso_time))
 _endmethod
 $
 
 _pragma(classify_level=restricted, topic={messaging})
 _private _method azure_service_bus_message.init_java_result(p_java_message)
-	## Java setters return the same interop wrapper.
+	## Returns this message after a Java metadata setter completes.
 	_return _self
 _endmethod
 $
 
 _pragma(classify_level=restricted, topic={messaging})
 _private _method azure_service_bus_message.init(p_java_message)
+	## Initialises this wrapper with P_JAVA_MESSAGE.
 	.java_message << p_java_message
 	_return _self
 _endmethod

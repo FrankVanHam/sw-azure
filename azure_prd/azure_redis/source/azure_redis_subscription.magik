@@ -1,0 +1,51 @@
+_package user
+$
+
+_pragma(classify_level=advanced, topic={cache})
+## Receives queued messages from an Azure Cache for Redis pub/sub channel and
+## provides subscription lifecycle operations.
+def_slotted_exemplar(:azure_redis_subscription,
+	{
+		{:java_subscription, _unset, :readable}
+	}
+)
+$
+
+_pragma(classify_level=advanced, topic={cache})
+_method azure_redis_subscription.new(p_java_subscription)
+	## Wraps P_JAVA_SUBSCRIPTION, an az_redis_subscription, and returns an
+	## azure_redis_subscription.
+	_return _clone.init(p_java_subscription)
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={cache})
+_method azure_redis_subscription.receive()
+	## Returns the next queued pub/sub message as a string, or _unset when no
+	## message is currently queued. This method does not wait for a message.
+	_return .java_subscription.receive()
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={cache})
+_method azure_redis_subscription.unsubscribe()
+	## Stops this subscription. Returns _unset.
+	_return .java_subscription.unsubscribe()
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={cache})
+_method azure_redis_subscription.stopped?()
+	## Returns _true if this subscription has been stopped and _false
+	## otherwise.
+	_return .java_subscription.is_stopped?()
+_endmethod
+$
+
+_pragma(classify_level=restricted, topic={cache})
+_private _method azure_redis_subscription.init(p_java_subscription)
+	## Initialises the wrapper with its Java subscription.
+	.java_subscription << p_java_subscription
+	_return _self
+_endmethod
+$

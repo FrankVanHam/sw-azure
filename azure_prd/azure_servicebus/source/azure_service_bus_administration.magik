@@ -3,7 +3,8 @@ $
 
 _pragma(classify_level=advanced, topic={messaging})
 ## Wraps the optional Azure Service Bus administration client.
-## Provides entity existence checks and runtime message counts.
+## Provides entity existence checks and runtime message counts. Service Bus
+## errors propagate as java_error.
 def_slotted_exemplar(:azure_service_bus_administration,
 	{
 		{:java_administration, _unset, :readable}
@@ -14,37 +15,49 @@ $
 _pragma(classify_level=restricted, topic={messaging})
 _method azure_service_bus_administration.new(p_java_administration)
 	## Wraps the Java administration client returned by
-	## azure_service_bus_client.create_administration_client().
+	## azure_service_bus_client.create_administration_client() and returns an
+	## azure_service_bus_administration.
 	_return _clone.init(p_java_administration)
 _endmethod
 $
 
 _pragma(classify_level=advanced, topic={messaging})
 _method azure_service_bus_administration.queue_exists?(p_queue_name)
+	## Tests whether P_QUEUE_NAME, a queue name string, exists. Returns a
+	## Boolean. Service Bus errors are raised as java_error.
 	_return .java_administration.queue_exists?(p_queue_name)
 _endmethod
 $
 
 _pragma(classify_level=advanced, topic={messaging})
 _method azure_service_bus_administration.topic_exists?(p_topic_name)
+	## Tests whether P_TOPIC_NAME, a topic name string, exists. Returns a
+	## Boolean. Service Bus errors are raised as java_error.
 	_return .java_administration.topic_exists?(p_topic_name)
 _endmethod
 $
 
 _pragma(classify_level=advanced, topic={messaging})
 _method azure_service_bus_administration.subscription_exists?(p_topic_name, p_subscription_name)
+	## Tests whether P_SUBSCRIPTION_NAME, a subscription name string, exists
+	## under P_TOPIC_NAME, a topic name string. Returns a Boolean. Service Bus
+	## errors are raised as java_error.
 	_return .java_administration.subscription_exists?(p_topic_name, p_subscription_name)
 _endmethod
 $
 
 _pragma(classify_level=advanced, topic={messaging})
 _method azure_service_bus_administration.get_queue_active_message_count(p_queue_name)
+	## Returns the active message count for P_QUEUE_NAME, a queue name string,
+	## as an integer. Service Bus errors are raised as java_error.
 	_return .java_administration.get_queue_active_message_count(p_queue_name)
 _endmethod
 $
 
 _pragma(classify_level=advanced, topic={messaging})
 _method azure_service_bus_administration.get_queue_dead_letter_message_count(p_queue_name)
+	## Returns the dead-letter message count for P_QUEUE_NAME, a queue name
+	## string, as an integer. Service Bus errors are raised as java_error.
 	_return .java_administration.get_queue_dead_letter_message_count(p_queue_name)
 _endmethod
 $
@@ -52,6 +65,9 @@ $
 _pragma(classify_level=advanced, topic={messaging})
 _method azure_service_bus_administration.get_subscription_active_message_count(
 	p_topic_name, p_subscription_name)
+	## Returns the active message count for P_SUBSCRIPTION_NAME under
+	## P_TOPIC_NAME, both strings, as an integer. Service Bus errors are raised
+	## as java_error.
 	_return .java_administration.get_subscription_active_message_count(
 		p_topic_name, p_subscription_name)
 _endmethod
@@ -60,6 +76,9 @@ $
 _pragma(classify_level=advanced, topic={messaging})
 _method azure_service_bus_administration.get_subscription_dead_letter_message_count(
 	p_topic_name, p_subscription_name)
+	## Returns the dead-letter message count for P_SUBSCRIPTION_NAME under
+	## P_TOPIC_NAME, both strings, as an integer. Service Bus errors are raised
+	## as java_error.
 	_return .java_administration.get_subscription_dead_letter_message_count(
 		p_topic_name, p_subscription_name)
 _endmethod
@@ -67,12 +86,15 @@ $
 
 _pragma(classify_level=advanced, topic={messaging})
 _method azure_service_bus_administration.close()
+	## Invokes the underlying administration client's close operation, which
+	## currently performs no resource cleanup. Returns _unset.
 	.java_administration.close()
 _endmethod
 $
 
 _pragma(classify_level=restricted, topic={messaging})
 _private _method azure_service_bus_administration.init(p_java_administration)
+	## Initialises this wrapper with P_JAVA_ADMINISTRATION.
 	.java_administration << p_java_administration
 	_return _self
 _endmethod

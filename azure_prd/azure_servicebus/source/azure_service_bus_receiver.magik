@@ -2,6 +2,8 @@ _package user
 $
 
 _pragma(classify_level=advanced, topic={messaging})
+## Receives, peeks, settles, and manages locks for Service Bus messages.
+## Service Bus errors propagate as java_error.
 def_slotted_exemplar(:azure_service_bus_receiver,
 	{
 		{:java_receiver, _unset, :readable}
@@ -11,18 +13,25 @@ $
 
 _pragma(classify_level=restricted, topic={messaging})
 _method azure_service_bus_receiver.new(p_java_receiver)
+	## Wraps P_JAVA_RECEIVER and returns an azure_service_bus_receiver.
 	_return _clone.init(p_java_receiver)
 _endmethod
 $
 
 _pragma(classify_level=advanced, topic={messaging})
 _method azure_service_bus_receiver.entity_path()
+	## Returns the fully qualified queue or subscription entity path as a
+	## string.
 	_return .java_receiver.get_entity_path()
 _endmethod
 $
 
 _pragma(classify_level=advanced, topic={messaging})
 _method azure_service_bus_receiver.receive_messages(p_max_messages, _optional p_wait_seconds)
+	## Receives up to P_MAX_MESSAGES, a positive integer, and returns a rope of
+	## azure_service_bus_received_message objects. Optional P_WAIT_SECONDS is
+	## the maximum wait time in seconds; when omitted, the SDK default receive
+	## behavior is used. Service Bus errors are raised as java_error.
 	_local java_messages << .java_receiver.receive_messages(p_max_messages, p_wait_seconds)
 	_local messages << rope.new()
 	_for java_message _over java_messages.fast_elements()
@@ -35,6 +44,9 @@ $
 
 _pragma(classify_level=advanced, topic={messaging})
 _method azure_service_bus_receiver.peek_messages(p_max_messages)
+	## Peeks at up to P_MAX_MESSAGES, a positive integer, without locking or
+	## removing them. Returns a rope of azure_service_bus_received_message
+	## objects. Service Bus errors are raised as java_error.
 	_local java_messages << .java_receiver.peek_messages(p_max_messages)
 	_local messages << rope.new()
 	_for java_message _over java_messages.fast_elements()
@@ -47,6 +59,10 @@ $
 
 _pragma(classify_level=advanced, topic={messaging})
 _method azure_service_bus_receiver.peek_message(_optional p_sequence_number)
+	## Peeks at the next message, or at P_SEQUENCE_NUMBER, an optional
+	## integer sequence number, without locking or removing it. Returns an
+	## azure_service_bus_received_message or _unset when no message is found.
+	## Service Bus errors are raised as java_error.
 	_local java_message << .java_receiver.peek_message(p_sequence_number)
 	_if java_message _is _unset
 	_then
@@ -59,30 +75,47 @@ $
 
 _pragma(classify_level=advanced, topic={messaging})
 _method azure_service_bus_receiver.complete(p_message)
+	## Completes P_MESSAGE, an azure_service_bus_received_message, and removes
+	## it from the entity. Requires peek-lock receive mode. Returns _unset.
+	## Service Bus errors are raised as java_error.
 	.java_receiver.complete(p_message.java_message)
 _endmethod
 $
 
 _pragma(classify_level=advanced, topic={messaging})
 _method azure_service_bus_receiver.abandon(p_message)
+	## Abandons P_MESSAGE, an azure_service_bus_received_message, allowing it
+	## to be delivered again. Requires peek-lock receive mode. Returns _unset.
+	## Service Bus errors are raised as java_error.
 	.java_receiver.abandon(p_message.java_message)
 _endmethod
 $
 
 _pragma(classify_level=advanced, topic={messaging})
 _method azure_service_bus_receiver.defer(p_message)
+	## Defers P_MESSAGE, an azure_service_bus_received_message, so it can be
+	## received later by sequence number. Requires peek-lock receive mode.
+	## Returns _unset. Service Bus errors are raised as java_error.
 	.java_receiver.defer(p_message.java_message)
 _endmethod
 $
 
 _pragma(classify_level=advanced, topic={messaging})
 _method azure_service_bus_receiver.dead_letter(p_message, _optional p_reason, p_description)
+	## Moves P_MESSAGE, an azure_service_bus_received_message, to the
+	## dead-letter subqueue. Optional P_REASON and P_DESCRIPTION are strings
+	## describing why it was dead-lettered. Requires peek-lock receive mode.
+	## Returns _unset. Service Bus errors are raised as java_error.
 	.java_receiver.dead_letter(p_message.java_message, p_reason, p_description)
 _endmethod
 $
 
 _pragma(classify_level=advanced, topic={messaging})
 _method azure_service_bus_receiver.receive_deferred_message(p_sequence_number)
+	## Receives the deferred message identified by P_SEQUENCE_NUMBER, an
+	## integer. Returns an azure_service_bus_received_message or _unset when
+	## no such deferred message is available. Service Bus errors are raised as
+	## java_error.
 	_local java_message << .java_receiver.receive_deferred_message(p_sequence_number)
 	_if java_message _is _unset
 	_then
@@ -95,24 +128,32 @@ $
 
 _pragma(classify_level=advanced, topic={messaging})
 _method azure_service_bus_receiver.renew_message_lock(p_message)
+	## Renews the lock on P_MESSAGE, an azure_service_bus_received_message.
+	## Returns the lock expiration as an ISO 8601 string, or _unset when the
+	## SDK provides no expiration. Service Bus errors are raised as java_error.
 	_return .java_receiver.renew_message_lock(p_message.java_message)
 _endmethod
 $
 
 _pragma(classify_level=advanced, topic={messaging})
 _method azure_service_bus_receiver.renew_session_lock()
+	## Renews the current session lock. Returns its expiration as an ISO 8601
+	## string, or _unset when the SDK provides no expiration. Service Bus
+	## errors are raised as java_error.
 	_return .java_receiver.renew_session_lock()
 _endmethod
 $
 
 _pragma(classify_level=advanced, topic={messaging})
 _method azure_service_bus_receiver.close()
+	## Closes the receiver. Returns _unset.
 	.java_receiver.close()
 _endmethod
 $
 
 _pragma(classify_level=restricted, topic={messaging})
 _private _method azure_service_bus_receiver.init(p_java_receiver)
+	## Initialises this wrapper with P_JAVA_RECEIVER.
 	.java_receiver << p_java_receiver
 	_return _self
 _endmethod

@@ -1,0 +1,90 @@
+_package user
+$
+
+_pragma(classify_level=advanced, topic={configuration})
+## Provides runtime read access to Azure App Configuration settings.
+def_slotted_exemplar(:azure_app_configuration_client,
+	{
+		{:java_client, _unset, :readable}
+	}
+)
+$
+
+_pragma(classify_level=advanced, topic={configuration})
+_method azure_app_configuration_client.new(p_credential, p_endpoint)
+	## Creates a client for the App Configuration store at P_ENDPOINT, a URL
+	## string such as "https://example.azconfig.io", using P_CREDENTIAL, an
+	## azure_credential. Returns an azure_app_configuration_client. Azure
+	## authentication and service errors are raised as java_error.
+	_local java_client << az_app_configuration_client.new(
+		p_credential.java_credential,
+		p_endpoint)
+	_return _clone.init(java_client)
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={configuration})
+_method azure_app_configuration_client.get_setting(p_key, _optional p_label)
+	## Retrieves the setting identified by P_KEY, a string, and optional
+	## P_LABEL, a string. Returns an azure_app_configuration_setting, or
+	## _unset if the client returns no setting. If Azure cannot be reached and
+	## a cached setting exists, that setting is returned with from_cache? true.
+	## Otherwise, Azure errors are raised as java_error.
+	_local java_setting << .java_client.get_setting(p_key, p_label)
+	_if java_setting _is _unset _then _return _unset _endif
+	_return azure_app_configuration_setting.new(java_setting)
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={configuration})
+_method azure_app_configuration_client.list_settings(_optional p_label, p_key_prefix)
+	## Lists settings matching optional P_LABEL and P_KEY_PREFIX, both strings.
+	## Omitted filters are not applied. Returns a rope of
+	## azure_app_configuration_setting objects. If Azure cannot be reached,
+	## matching cached settings are returned with from_cache? true when
+	## available; otherwise, Azure errors are raised as java_error.
+	_local java_settings << .java_client.list_settings(p_label, p_key_prefix)
+	_local result << rope.new()
+	_for java_setting _over java_settings.fast_elements()
+	_loop
+		result.add(azure_app_configuration_setting.new(java_setting))
+	_endloop
+	_return result
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={configuration})
+_method azure_app_configuration_client.refresh(_optional p_label, p_key_prefix)
+	## Refreshes the settings matching optional P_LABEL and P_KEY_PREFIX,
+	## both strings, and returns the resulting settings as a rope of
+	## azure_app_configuration_setting objects. Omitted filters are not
+	## applied. Azure errors are raised as java_error.
+	_local java_settings << .java_client.refresh(p_label, p_key_prefix)
+	_local result << rope.new()
+	_for java_setting _over java_settings.fast_elements()
+	_loop
+		result.add(azure_app_configuration_setting.new(java_setting))
+	_endloop
+	_return result
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={configuration})
+_method azure_app_configuration_client.get_cached_setting(p_key, _optional p_label)
+	## Retrieves the locally cached setting identified by P_KEY, a string, and
+	## optional P_LABEL, a string. Returns an azure_app_configuration_setting,
+	## or _unset when the setting is not cached. This method does not fetch
+	## from Azure.
+	_local java_setting << .java_client.get_cached_setting(p_key, p_label)
+	_if java_setting _is _unset _then _return _unset _endif
+	_return azure_app_configuration_setting.new(java_setting)
+_endmethod
+$
+
+_pragma(classify_level=restricted, topic={configuration})
+_private _method azure_app_configuration_client.init(p_java_client)
+	## Initialises this wrapper with P_JAVA_CLIENT.
+	.java_client << p_java_client
+	_return _self
+_endmethod
+$

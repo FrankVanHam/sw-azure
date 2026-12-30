@@ -2,6 +2,9 @@ _package user
 $
 
 _pragma(classify_level=advanced, topic={messaging})
+## Sends text, message objects, batches, and scheduled messages through a
+## Service Bus queue or topic sender. Service Bus errors propagate as
+## java_error.
 def_slotted_exemplar(:azure_service_bus_sender,
 	{
 		{:java_sender, _unset, :readable}
@@ -11,82 +14,104 @@ $
 
 _pragma(classify_level=restricted, topic={messaging})
 _method azure_service_bus_sender.new(p_java_sender)
+	## Wraps P_JAVA_SENDER and returns an azure_service_bus_sender.
 	_return _clone.init(p_java_sender)
 _endmethod
 $
 
 _pragma(classify_level=advanced, topic={messaging})
 _method azure_service_bus_sender.send_text(p_body)
+	## Sends P_BODY, a string, as a text message. Returns _unset.
 	.java_sender.send_text(p_body)
 _endmethod
 $
 
 _pragma(classify_level=advanced, topic={messaging})
 _method azure_service_bus_sender.send_json(p_json)
-	## Sends P_JSON as text with content type "application/json".
-	## P_JSON is not serialized or validated.
+	## Sends P_JSON, a string, as text with content type "application/json".
+	## The JSON is not serialized or validated. Returns _unset.
 	.java_sender.send_json(p_json)
 _endmethod
 $
 
 _pragma(classify_level=advanced, topic={messaging})
 _method azure_service_bus_sender.send_xml(p_xml)
-	## Sends P_XML as text with content type "application/xml".
-	## P_XML is not serialized or validated.
+	## Sends P_XML, a string, as text with content type "application/xml".
+	## The XML is not serialized or validated. Returns _unset.
 	.java_sender.send_xml(p_xml)
 _endmethod
 $
 
 _pragma(classify_level=advanced, topic={messaging})
 _method azure_service_bus_sender.send(p_message)
+	## Sends P_MESSAGE, an azure_service_bus_message. Returns _unset.
 	.java_sender.send_message(p_message.java_message)
 _endmethod
 $
 
 _pragma(classify_level=advanced, topic={messaging})
 _method azure_service_bus_sender.send_texts(p_bodies)
+	## Sends each string in P_BODIES, a vector of message bodies, as a
+	## separate text message. Returns _unset.
 	.java_sender.send_texts(p_bodies)
 _endmethod
 $
 
 _pragma(classify_level=advanced, topic={messaging})
 _method azure_service_bus_sender.send_batch(p_bodies, _optional p_maximum_size_in_bytes)
+	## Sends the strings in P_BODIES, a vector of message bodies, as a batch.
+	## Optional P_MAXIMUM_SIZE_IN_BYTES is the batch size limit; when omitted,
+	## the SDK selects its supported batch size. Returns _unset. Service Bus
+	## errors are raised as java_error.
 	.java_sender.send_batch(p_bodies, p_maximum_size_in_bytes)
 _endmethod
 $
 
 _pragma(classify_level=advanced, topic={messaging})
 _method azure_service_bus_sender.schedule_text(p_body, p_iso_time)
+	## Schedules P_BODY, a string, for delivery at P_ISO_TIME, an ISO 8601
+	## timestamp string. Returns the scheduled message sequence number as an
+	## integer.
 	_return .java_sender.schedule_text(p_body, p_iso_time)
 _endmethod
 $
 
 _pragma(classify_level=advanced, topic={messaging})
 _method azure_service_bus_sender.schedule(p_message, p_iso_time)
+	## Schedules P_MESSAGE, an azure_service_bus_message, for delivery at
+	## P_ISO_TIME, an ISO 8601 timestamp string. This sets the scheduled
+	## enqueue time on P_MESSAGE. Returns the scheduled message sequence
+	## number as an integer.
 	_return .java_sender.schedule_message(p_message.java_message, p_iso_time)
 _endmethod
 $
 
 _pragma(classify_level=advanced, topic={messaging})
 _method azure_service_bus_sender.cancel_scheduled_message(p_sequence_number)
+	## Cancels the scheduled message identified by P_SEQUENCE_NUMBER, an
+	## integer. Returns _unset.
 	.java_sender.cancel_scheduled_message(p_sequence_number)
 _endmethod
 $
 
 _pragma(classify_level=advanced, topic={messaging})
 _method azure_service_bus_sender.cancel_scheduled_messages(p_sequence_numbers)
+	## Cancels the scheduled messages identified by P_SEQUENCE_NUMBERS, a
+	## vector of integer sequence numbers. Returns _unset.
 	.java_sender.cancel_scheduled_messages(p_sequence_numbers)
 _endmethod
 $
 
 _pragma(classify_level=advanced, topic={messaging})
 _method azure_service_bus_sender.close()
+	## Closes the sender. Returns _unset.
 	.java_sender.close()
 _endmethod
 $
 
 _pragma(classify_level=restricted, topic={messaging})
 _private _method azure_service_bus_sender.init(p_java_sender)
+	## Initialises this wrapper with P_JAVA_SENDER.
 	.java_sender << p_java_sender
 	_return _self
 _endmethod

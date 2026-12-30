@@ -1,6 +1,8 @@
 _package user
 $
 
+## Raised when a virtual blob directory contains blobs other than its
+## optional ".keep" placeholder. DIRECTORY contains the directory path.
 condition.define_condition(
 	:azure_blob_directory_not_empty,
 	:user_error,

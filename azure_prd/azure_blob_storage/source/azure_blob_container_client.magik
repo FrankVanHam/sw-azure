@@ -75,7 +75,7 @@ $
 
 _pragma(classify_level=restricted, topic={storage})
 _private _method azure_blob_container_client.validated_directory_path(p_directory_path)
-	## Validates P_DIRECTORY_PATH and returns it without a trailing slash.
+	## Validates P_DIRECTORY_PATH and returns the normalized relative path.
 	_if p_directory_path _is _unset
 	_then
 		condition.raise(:directory_not_selected)
@@ -177,6 +177,7 @@ $
 
 _pragma(classify_level=restricted, topic={storage})
 _private _method azure_blob_container_client.wrap_blob_items(p_java_items)
+	## Wraps the items in P_JAVA_ITEMS in a rope of azure_blob_item objects.
 	_local blob_items << rope.new()
 	_for java_item _over p_java_items.fast_elements()
 	_loop
@@ -188,6 +189,7 @@ $
 
 _pragma(classify_level=restricted, topic={storage})
 _private _method azure_blob_container_client.init(p_java_client)
+	## Initialises this wrapper with P_JAVA_CLIENT.
 	.java_client << p_java_client
 	_return _self
 _endmethod

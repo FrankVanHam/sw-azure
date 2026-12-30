@@ -1,0 +1,96 @@
+_package user
+$
+
+_pragma(classify_level=advanced, topic={configuration})
+## Represents a setting returned by Azure App Configuration.
+def_slotted_exemplar(:azure_app_configuration_setting,
+	{
+		{:java_setting, _unset, :readable}
+	}
+)
+$
+
+_pragma(classify_level=advanced, topic={configuration})
+_private _method azure_app_configuration_setting.init(p_java_setting)
+	## Initialises this wrapper with P_JAVA_SETTING.
+	.java_setting << p_java_setting
+	_return _self
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={configuration})
+_method azure_app_configuration_setting.new(p_java_setting)
+	## Wraps P_JAVA_SETTING, an az_app_configuration_setting, and returns an
+	## azure_app_configuration_setting.
+	_return _clone.init(p_java_setting)
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={configuration})
+_method azure_app_configuration_setting.key()
+	## Returns the setting key as a string, or _unset if no key is available.
+	_return .java_setting.key()
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={configuration})
+_method azure_app_configuration_setting.label()
+	## Returns the setting label as a string, or _unset when it has no label.
+	_return .java_setting.label()
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={configuration})
+_method azure_app_configuration_setting.value()
+	## Returns the setting value as a string, or _unset if no value is
+	## available.
+	_return .java_setting.value()
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={configuration})
+_method azure_app_configuration_setting.content_type()
+	## Returns the setting content type as a string, or _unset when it has no
+	## content type.
+	_return .java_setting.content_type()
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={configuration})
+_method azure_app_configuration_setting.feature_flag?
+	## Returns _true if this setting represents a feature flag and _false
+	## otherwise.
+	_return .java_setting.is_feature_flag?
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={configuration})
+_method azure_app_configuration_setting.feature_id()
+	## Returns the feature flag identifier as a string, or _unset when this
+	## setting is not a feature flag or has no identifier.
+	_return .java_setting.feature_id()
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={configuration})
+_method azure_app_configuration_setting.feature_enabled?
+	## Returns _true if this feature flag is enabled and _false otherwise.
+	_return .java_setting.feature_enabled?
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={configuration})
+_method azure_app_configuration_setting.from_cache?
+	## Returns _true if this setting came from the local cache and _false
+	## otherwise.
+	_return .java_setting.from_cache?
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={configuration})
+_method azure_app_configuration_setting.feature_conditions()
+	## Returns the feature flag's conditions as a vector of strings. Returns
+	## an empty vector when this setting has no feature conditions.
+	_return .java_setting.feature_conditions()
+_endmethod
+$

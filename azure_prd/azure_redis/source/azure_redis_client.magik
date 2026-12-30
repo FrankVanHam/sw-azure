@@ -1,0 +1,211 @@
+_package user
+$
+
+_pragma(classify_level=advanced, topic={cache})
+## Provides Redis cache operations for strings, binary values, counters, locks
+## and pub/sub. Binary values use Base64 strings at the Magik interface.
+## Redis command, connection and authentication errors propagate as java_error.
+def_slotted_exemplar(:azure_redis_client,
+	{
+		{:java_client, _unset, :readable}
+	}
+)
+$
+
+_pragma(classify_level=advanced, topic={cache})
+_method azure_redis_client.new_with_access_key(p_host, p_port, p_tls,
+	_optional p_username, p_password)
+	## Creates a Redis client using username/password authentication.
+	## P_HOST is the cache host string, P_PORT is its integer port, and P_TLS
+	## is a Boolean that enables TLS when _true. P_USERNAME and P_PASSWORD are
+	## optional credential strings. Returns an azure_redis_client. Authentication
+	## and connection errors are raised as java_error.
+	_local java_client << az_redis_client.new_with_access_key(
+		p_host,
+		p_port,
+		p_tls,
+		p_username,
+		p_password)
+	_return _clone.init(java_client)
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={cache, auth})
+_method azure_redis_client.new(p_credential, p_host, p_port,
+	p_tls)
+	## Creates a Redis client authenticated with renewable Microsoft Entra
+	## access tokens. P_CREDENTIAL is an azure_credential; P_HOST is the cache
+	## host string; P_PORT is its integer port; and P_TLS is a Boolean that
+	## enables TLS when _true. The Redis username is derived from the token's
+	## oid claim. Returns an azure_redis_client. Authentication and connection
+	## errors are raised as java_error.
+	_local java_client << az_redis_client.new(
+		p_credential.java_credential,
+		p_host,
+		p_port,
+		p_tls)
+	_return _clone.init(java_client)
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={cache})
+_method azure_redis_client.set_string(p_key, p_value, _optional p_expiration_seconds)
+	## Stores P_VALUE, a string, under P_KEY, a string. Optional
+	## P_EXPIRATION_SECONDS is an integer TTL in seconds; when omitted, the
+	## value has no expiration. Returns _unset on success. Redis errors are
+	## raised as java_error.
+	_return .java_client.set_string(p_key, p_value, p_expiration_seconds)
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={cache})
+_method azure_redis_client.get_string(p_key)
+	## Retrieves the string stored under P_KEY, a string. Returns the value as
+	## a string, or _unset when the key does not exist. Redis errors are raised
+	## as java_error.
+	_return .java_client.get_string(p_key)
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={cache})
+_method azure_redis_client.delete(p_key)
+	## Deletes the value stored under P_KEY, a string. Returns _unset.
+	## Redis errors are raised as java_error.
+	_return .java_client.delete(p_key)
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={cache})
+_method azure_redis_client.set_bytes(p_key, p_base64_value, _optional p_expiration_seconds)
+	## Stores binary data under P_KEY, a string. P_BASE64_VALUE is a standard
+	## Base64-encoded string; it is decoded to bytes before being stored.
+	## Optional P_EXPIRATION_SECONDS is an integer TTL in seconds; when
+	## omitted, the value has no expiration. Returns _unset on success. Invalid
+	## Base64 input and Redis errors are raised as java_error.
+	_return .java_client.set_bytes(p_key, p_base64_value, p_expiration_seconds)
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={cache})
+_method azure_redis_client.get_bytes(p_key)
+	## Retrieves the binary value stored under P_KEY, a string. Returns the
+	## bytes encoded as a standard Base64 string, or _unset when the key does
+	## not exist. Redis errors are raised as java_error.
+	_return .java_client.get_bytes(p_key)
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={cache})
+_method azure_redis_client.exists?(p_key)
+	## Tests whether P_KEY, a string, exists in Redis. Returns _true if the key
+	## exists and _false otherwise. Redis errors are raised as java_error.
+	_return .java_client.exists?(p_key)
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={cache})
+_method azure_redis_client.increment(p_key, _optional p_amount)
+	## Increments the integer value at P_KEY, a string, by P_AMOUNT, an
+	## optional integer that defaults to 1. Returns the resulting integer.
+	## Redis errors, including errors for a non-integer stored value, are
+	## raised as java_error.
+	_return .java_client.increment(p_key, p_amount)
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={cache})
+_method azure_redis_client.decrement(p_key, _optional p_amount)
+	## Decrements the integer value at P_KEY, a string, by P_AMOUNT, an
+	## optional integer that defaults to 1. Returns the resulting integer.
+	## Redis errors, including errors for a non-integer stored value, are
+	## raised as java_error.
+	_return .java_client.decrement(p_key, p_amount)
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={cache})
+_method azure_redis_client.get_or_set_string(p_key, p_value, _optional p_expiration_seconds)
+	## Retrieves the string at P_KEY, a string, or stores and returns P_VALUE,
+	## a string, if the key is absent. Optional P_EXPIRATION_SECONDS is an
+	## integer TTL in seconds; when omitted or zero, the value has no
+	## expiration. Returns the existing or newly stored string. Redis errors
+	## are raised as java_error.
+	_return .java_client.get_or_set_string(p_key, p_value, p_expiration_seconds)
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={cache})
+_method azure_redis_client.delete_by_prefix(p_prefix)
+	## Deletes keys matched by the Redis pattern formed by appending "*" to
+	## P_PREFIX, a string. Avoid Redis glob metacharacters in P_PREFIX when
+	## matching a literal prefix is required. Returns the number of deleted
+	## keys as an integer. Redis errors are raised as java_error.
+	_return .java_client.delete_by_prefix(p_prefix)
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={cache})
+_method azure_redis_client.acquire_lock(p_key, p_expiration_seconds)
+	## Attempts to acquire the lock at P_KEY, a string, for
+	## P_EXPIRATION_SECONDS, a positive integer TTL in seconds. Returns _true
+	## if acquired and _false if another lock value is present. The lock is
+	## owned by this client instance. Redis errors are raised as java_error.
+	.java_client.apropos("lock")
+	_return .java_client.acquire_lock(p_key, p_expiration_seconds)
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={cache})
+_method azure_redis_client.renew_lock(p_key, p_expiration_seconds)
+	## Extends the TTL of the lock at P_KEY, a string, to
+	## P_EXPIRATION_SECONDS, a positive integer number of seconds. Renewal
+	## succeeds only while this client instance still owns the lock. Returns
+	## _true if renewed and _false otherwise. Redis errors are raised as
+	## java_error.
+	_return .java_client.renew_lock(p_key, p_expiration_seconds)
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={cache})
+_method azure_redis_client.release_lock(p_key)
+	## Releases the lock at P_KEY, a string, only if this client instance still
+	## owns it. Returns _true if released and _false if it is not owned here or
+	## no longer exists. Redis errors are raised as java_error.
+	_return .java_client.release_lock(p_key)
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={cache})
+_method azure_redis_client.publish(p_channel, p_message)
+	## Publishes P_MESSAGE, a string, to P_CHANNEL, a string. Subscribers
+	## listening on that channel may receive the message; pub/sub does not
+	## provide durable delivery. Returns _unset. Redis errors are raised as
+	## java_error.
+	_return .java_client.publish(p_channel, p_message)
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={cache})
+_method azure_redis_client.subscribe(p_channel)
+	## Subscribes to P_CHANNEL, a string, and returns an
+	## azure_redis_subscription used to receive queued messages and unsubscribe.
+	## Redis errors are raised as java_error.
+	_return azure_redis_subscription.new(.java_client.subscribe(p_channel))
+_endmethod
+$
+
+_pragma(classify_level=advanced, topic={cache})
+_method azure_redis_client.close()
+	## Closes the Redis connection pool and stops token refresh, if enabled.
+	## Returns _unset. Redis errors are raised as java_error.
+	_return .java_client.close()
+_endmethod
+$
+
+_pragma(classify_level=restricted, topic={cache})
+_private _method azure_redis_client.init(p_java_client)
+	## Initialises the wrapper with its Java Redis client.
+	.java_client << p_java_client
+	_return _self
+_endmethod
+$

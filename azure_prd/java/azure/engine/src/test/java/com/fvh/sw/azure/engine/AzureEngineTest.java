@@ -13,17 +13,28 @@ import static org.mockito.Mockito.when;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.time.OffsetDateTime;
+import java.util.Date;
 import java.util.List;
 
+import com.auth0.jwt.JWT;
+import com.auth0.jwt.algorithms.Algorithm;
 import com.azure.core.credential.AccessToken;
 import com.azure.core.credential.TokenCredential;
 import com.azure.core.credential.TokenRequestContext;
+import com.azure.core.credential.AccessToken;
 import com.azure.identity.InteractiveBrowserCredential;
 import com.azure.core.util.BinaryData;
 import com.azure.security.keyvault.secrets.SecretClient;
 import com.azure.security.keyvault.secrets.models.KeyVaultSecret;
 import com.azure.storage.blob.BlobClient;
 import com.azure.storage.blob.BlobContainerClient;
+import com.azure.data.appconfiguration.ConfigurationClient;
+import com.azure.data.appconfiguration.models.ConfigurationSetting;
+import com.azure.data.appconfiguration.models.FeatureFlagConfigurationSetting;
+import redis.clients.jedis.JedisPooled;
+import redis.clients.jedis.RedisCredentials;
+import redis.clients.jedis.authentication.AuthXManager;
+import redis.clients.jedis.params.SetParams;
 import reactor.core.publisher.Mono;
 import org.mockito.ArgumentCaptor;
 import org.junit.Rule;
@@ -143,5 +154,73 @@ public class AzureEngineTest {
 		engine.delete();
 
 		verify(client).delete();
+	}
+
+	@Test
+	public void appConfigurationSettingDelegatesAndCachesResult() {
+		ConfigurationClient client = mock(ConfigurationClient.class);
+		FeatureFlagConfigurationSetting flag = new FeatureFlagConfigurationSetting("network-tools", true)
+			.setLabel("production");
+		when(client.getConfigurationSetting("network-tools", "production")).thenReturn(flag);
+		AzureAppConfigurationClientEngine engine =
+			new AzureAppConfigurationClientEngine(client, null);
+
+		AzureAppConfigurationSetting result =
+			engine.getSetting("network-tools", "production");
+
+		assertTrue(result.isFeatureFlag());
+		assertEquals("network-tools", result.getFeatureId());
+		assertTrue(result.isFeatureEnabled());
+		assertEquals("network-tools", engine.getCachedSetting(
+			"network-tools", "production").getFeatureId());
+	}
+
+	@Test
+	public void redisStringAndBinaryOperationsDelegateToJedis() {
+		JedisPooled jedis = mock(JedisPooled.class);
+		when(jedis.get("key")).thenReturn("value");
+		when(jedis.exists("key")).thenReturn(true);
+		when(jedis.incrBy("counter", 2)).thenReturn(5L);
+		AzureRedisClientEngine engine = new AzureRedisClientEngine(jedis);
+
+		engine.setString("key", "value");
+		assertEquals("value", engine.getString("key"));
+		assertTrue(engine.exists("key"));
+		assertEquals(5L, engine.increment("counter", 2));
+		engine.setBytes("bytes", new byte[] {1, 2, 3}, 30);
+
+		verify(jedis).set("key", "value");
+		verify(jedis).setex(org.mockito.ArgumentMatchers.eq("bytes".getBytes(StandardCharsets.UTF_8)),
+			org.mockito.ArgumentMatchers.eq(30L),
+			org.mockito.ArgumentMatchers.eq(new byte[] {1, 2, 3}));
+	}
+
+	@Test
+	public void redisAuthXDerivesEntraUsernameFromAzureAccessToken() {
+		String token = JWT.create()
+			.withClaim("oid", "identity-object-id")
+			.withExpiresAt(Date.from(OffsetDateTime.now().plusHours(1).toInstant()))
+			.sign(Algorithm.HMAC256("test-secret"));
+		TokenCredential tokenCredential = mock(TokenCredential.class);
+		when(tokenCredential.getToken(any(TokenRequestContext.class)))
+			.thenReturn(Mono.just(new AccessToken(
+				token, OffsetDateTime.now().plusHours(1))));
+		AzureCredentialEngine credential = new AzureCredentialEngine(tokenCredential);
+		AuthXManager tokenManager = AzureRedisClientEngine.createAuthXManager(credential);
+
+		try {
+			tokenManager.start();
+			RedisCredentials redisCredentials = tokenManager.get();
+
+			assertEquals("identity-object-id", redisCredentials.getUser());
+			assertEquals(token, new String(redisCredentials.getPassword()));
+			ArgumentCaptor<TokenRequestContext> contextCaptor =
+				ArgumentCaptor.forClass(TokenRequestContext.class);
+			verify(tokenCredential).getToken(contextCaptor.capture());
+			assertEquals(List.of("https://redis.azure.com/.default"),
+				contextCaptor.getValue().getScopes());
+		} finally {
+			tokenManager.stop();
+		}
 	}
 }
