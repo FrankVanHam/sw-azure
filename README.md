@@ -17,13 +17,13 @@ sw_module_manager.load_module(:azure_redis)
 ```
 
 The product contains the following modules:
-* azure_credential: this module contains the code to identify with Azure. This is a base requirement for any interaction with Azure.
-* azure_keyvault: this module provides support for reading, writing and listing secrets and certificates.
-* azure_blob_storage: this module provides support for readling, writing and listing blobs (files) in the Azure blob storage.
-* azure_servicebus: this module provides queue and topic messaging, sessions, dead-letter subqueues, scheduled delivery, subscription rules, and entity administration.
-* azure_apim: this module enables the java http module enabling access to APIs
-* azure_app_configuration: this module provides runtime read access to App Configuration settings, labels, feature flags and Key Vault references.
-* azure_redis: this module provides runtime string, binary, counter, lock, pub/sub and cache operations for Azure Cache for Redis.
+* *azure_credential*: this module contains the code to identify with Azure. This is a base requirement for any interaction with Azure.
+* *azure_keyvault*: this module provides support for reading, writing and listing secrets and certificates.
+* *azure_blob_storage*: this module provides support for readling, writing and listing blobs (files) in the Azure blob storage.
+* *azure_servicebus*: this module provides queue and topic messaging, sessions, dead-letter subqueues, scheduled delivery, subscription rules, and entity administration.
+* *azure_apim*: this module enables the java http module enabling access to APIs
+* *azure_app_configuration*: this module provides runtime read access to App Configuration settings, labels, feature flags and Key Vault references.
+* *azure_redis*: this module provides runtime string, binary, counter, lock, pub/sub and cache operations for Azure Cache for Redis.
 
 ## Documentation
 
