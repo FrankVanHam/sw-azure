@@ -10,6 +10,10 @@ Load the module:
 sw_module_manager.load_module(:azure_app_configuration)
 ```
 
+Preparation:
+* Create an App Configuration
+* set values and featureflags
+
 Create an App Configuration credential and client. In a production Azure VM,
 use managed identity. For development environments, default identity can use
 the Azure CLI login:

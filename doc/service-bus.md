@@ -9,6 +9,11 @@ Load the module:
 sw_module_manager.load_module(:azure_servicebus)
 ```
 
+Preparation:
+* create a Service Bus (namespace)
+* Add a queue
+* Add a topic and one or two subscriptions.
+
 Create a namespace client:
 
 ```

@@ -10,6 +10,11 @@ Load the module:
 sw_module_manager.load_module(:azure_redis)
 ```
 
+Preparation:
+* create a Azure Managed Redis
+* setup IAM to allow access through you user group and managed instances
+* do not forget to setup user authorisation for each user and managed identity that requires access. It feels like double work, but it is required.
+
 Create a Redis client for the cache host and port shown in Azure. For
 Microsoft Entra authentication, add the identity to the cache's Microsoft
 Entra authentication users and supply its `azure_credential`. The module
@@ -148,13 +153,13 @@ keys outside their own namespace.
 Acquire a lock for a short operation:
 
 ```
-_if redis.acquire_lock?(
+_if redis.acquire_lock(
 	"smallworld:job:report:123",
 	30)
 _then
 	# perform the short operation
-	redis.renew_lock?("smallworld:job:report:123", 30)
-	redis.release_lock?("smallworld:job:report:123")
+	redis.renew_lock("smallworld:job:report:123", 30)
+	redis.release_lock("smallworld:job:report:123")
 _endif
 ```
 

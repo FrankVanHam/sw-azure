@@ -93,11 +93,11 @@ public class BundleIT {
 			Class<?> redisClient = interop.loadClass("com.fvh.sw.azure.support.AzureRedisClient");
 			assertEquals("exists?()", redisClient.getMethod("exists", Object.class)
 				.getAnnotation(MagikMethod.class).value());
-			assertEquals("acquire_lock?()", redisClient.getMethod("acquireLock", Object.class, Object.class)
+			assertEquals("acquire_lock()", redisClient.getMethod("acquireLock", Object.class, Object.class)
 				.getAnnotation(MagikMethod.class).value());
-			assertEquals("renew_lock?()", redisClient.getMethod("renewLock", Object.class, Object.class)
+			assertEquals("renew_lock()", redisClient.getMethod("renewLock", Object.class, Object.class)
 				.getAnnotation(MagikMethod.class).value());
-			assertEquals("release_lock?()", redisClient.getMethod("releaseLock", Object.class)
+			assertEquals("release_lock()", redisClient.getMethod("releaseLock", Object.class)
 				.getAnnotation(MagikMethod.class).value());
 			Class<?> redisSubscription = interop.loadClass("com.fvh.sw.azure.support.AzureRedisSubscription");
 			assertEquals("is_stopped?()", redisSubscription.getMethod("isStopped")

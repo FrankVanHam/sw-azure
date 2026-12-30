@@ -51,7 +51,7 @@ _global cred << azure_credential.new_with_default_identity()
 The interactive app identity will popup a browser and let you use MFA and SSO to authenticate and further authorise as an Azure app that is representing your Smallworld application. 
 Preparation:
 * In Azure create an App registration for your Smallworld application.
-* Assign your user (better: group) to it
+* Assign your user (better, your group) to it
 * Assign delegation and user impersonations ar required
 
 ```

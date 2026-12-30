@@ -599,8 +599,8 @@ $
 
 _pragma(classify_level=restricted, topic={testing})
 _method azure_smoke_test.run_redis_tests(p_cred)
-	## Stores, reads, and deletes a short-lived Redis string using P_CRED, an
-	## azure_credential. Closes the client even if a test fails. Returns
+	## Tests Redis strings, binary values, and lock exclusion using P_CRED, an
+	## azure_credential. Closes the clients even if a test fails. Returns
 	## _unset on success; Redis or test failures propagate.
 	_local redis_client << azure_redis_client.new(
 		p_cred,
@@ -608,45 +608,111 @@ _method azure_smoke_test.run_redis_tests(p_cred)
 		10000,
 		_true)
 	_protect 
-		_local key << "smoketest-key"
-		_local value << "smoketest-value"
-		_local expiration_seconds << 60
-		redis_client.set_string(key, value, expiration_seconds)
-
-		_local exists? << redis_client.exists?(key)
-		_if exists? <> _true
-		_then
-				condition.raise(
-					:error,
-					:string,
-					"The Redis smoke test failed: expected exists? to return true, but got false")
-		_else
-			write("SUCCESS: Existing test works")
-		_endif
-		
-		_local get_value << redis_client.get_string(key)
-		_if get_value <> value
-		_then
-				condition.raise(
-					:error,
-					:string,
-					write_string("The Redis smoke test failed: expected get_string to return ", value) + ", but got " + get_value)
-		_else
-			write("SUCCESS: run_redis_tests get_string succeeded")
-		_endif
-		redis_client.delete(key)
-		_local exists_after_delete? << redis_client.exists?(key)	
-		_if exists_after_delete? <> _false
-		_then
-				condition.raise(
-					:error,
-					:string,
-					"The Redis smoke test failed: expected exists? to return false after delete, but got true")	
-		_else
-			write("SUCCESS: delete worked, because key is deleted")
-		_endif
+		_self.run_redis_string_tests(redis_client)
+		_self.run_redis_binary_tests(redis_client)
+		_self.run_redis_lock_tests(p_cred, redis_client)
 	_protection
 		redis_client.close()
+	_endprotect
+_endmethod
+$
+
+_pragma(classify_level=restricted, topic={testing})
+_private _method azure_smoke_test.run_redis_string_tests(p_redis_client)
+	## Tests storing, reading, existence, and deletion of a Redis string.
+	_local key << "smoketest-key"
+	_local value << "smoketest-value"
+	_local expiration_seconds << 60
+	p_redis_client.set_string(key, value, expiration_seconds)
+
+	_local exists? << p_redis_client.exists?(key)
+	_if exists? <> _true
+	_then
+		condition.raise(
+			:error,
+			:string,
+			"The Redis smoke test failed: expected exists? to return true, but got false")
+	_else
+		write("SUCCESS: Existing test works")
+	_endif
+
+	_local get_value << p_redis_client.get_string(key)
+	_if get_value <> value
+	_then
+		condition.raise(
+			:error,
+			:string,
+			write_string("The Redis smoke test failed: expected get_string to return ", value) +
+				", but got " + get_value)
+	_else
+		write("SUCCESS: run_redis_tests get_string succeeded")
+	_endif
+
+	p_redis_client.delete(key)
+	_local exists_after_delete? << p_redis_client.exists?(key)
+	_if exists_after_delete? <> _false
+	_then
+		condition.raise(
+			:error,
+			:string,
+			"The Redis smoke test failed: expected exists? to return false after delete, but got true")
+	_else
+		write("SUCCESS: delete worked, because key is deleted")
+	_endif
+_endmethod
+$
+
+_pragma(classify_level=restricted, topic={testing})
+_private _method azure_smoke_test.run_redis_binary_tests(p_redis_client)
+	## Tests Base64-encoded binary value round trips through Redis.
+	_local bv_in << byte_vector.new_with(123, 12, 22)
+	_local encoder << sw:base64_converter.new_binary_to_text()
+	p_redis_client.set_bytes("smallworld:payload:123", encoder.translate(bv_in), 3600)
+
+	_local encoded << p_redis_client.get_bytes("smallworld:payload:123")
+	_if encoded _is _unset
+	_then
+		condition.raise(:error, :string, "binary value is missing after set")
+	_endif
+
+	_local decoder << sw:base64_converter.new_text_to_binary()
+	_local bv_out << decoder.translate(encoded)
+	_if bv_in.eq?(bv_out).not
+	_then
+		condition.raise(:error, :string, "binary input is not the output")
+	_else
+		write("SUCCESS: binary input equals output")
+	_endif
+_endmethod
+$
+
+_pragma(classify_level=restricted, topic={testing})
+_private _method azure_smoke_test.run_redis_lock_tests(p_cred, p_redis_client)
+	## Tests exclusive lock acquisition between two Redis clients.
+	_local lock_key << "smallworld:job:report:123"
+	_local got_lock? << p_redis_client.acquire_lock(lock_key, 30)
+	_if got_lock? <> _true
+	_then
+		condition.raise(:error, :string, "failed to acquire lock")
+	_else
+		write("SUCCESS: getting the lock")
+	_endif
+
+	_local other_redis_client << azure_redis_client.new(
+		p_cred,
+		"amr-sw-dev.germanynorth.redis.azure.net",
+		10000,
+		_true)
+	_protect
+		_local got_lock_too? << other_redis_client.acquire_lock(lock_key, 30)
+		_if got_lock_too? = _true
+		_then
+			condition.raise(:error, :string, "other client should not have acquired the lock")
+		_else
+			write("SUCCESS: other client could not acquire the lock")
+		_endif
+	_protection
+		other_redis_client.close()
 	_endprotect
 _endmethod
 $

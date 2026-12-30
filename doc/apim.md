@@ -2,6 +2,15 @@
 The module azure_apim does not contain magik code, it loads the core Smallworld HTTPS module.
 Details of how to connect to you Azure API management system should be provided by your Azure admin.
 
+Preparation:
+* Create API management service
+* create an Azure function (for example a caluclator API)
+* Create an App registration for the calculation
+* Add your user group and managed identities with the required approle
+* add the function to the API as https://apim-sw-dev-gwc-01.azure-api.net/calculator/ and protect it with a policy requiring a certain approle
+* add the function to the API as https://apim-sw-dev-gwc-01.azure-api.net/calculator-easy/ and protect it with a an subscription key and store it in the key vault
+
+
 Examples:
 ## Access using app roles
 Note that we require an interactive browser login to authorise as an Azure app.

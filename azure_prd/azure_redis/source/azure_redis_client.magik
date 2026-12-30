@@ -145,32 +145,33 @@ _endmethod
 $
 
 _pragma(classify_level=advanced, topic={cache})
-_method azure_redis_client.acquire_lock?(p_key, p_expiration_seconds)
+_method azure_redis_client.acquire_lock(p_key, p_expiration_seconds)
 	## Attempts to acquire the lock at P_KEY, a string, for
 	## P_EXPIRATION_SECONDS, a positive integer TTL in seconds. Returns _true
 	## if acquired and _false if another lock value is present. The lock is
 	## owned by this client instance. Redis errors are raised as java_error.
-	_return .java_client.acquire_lock?(p_key, p_expiration_seconds)
+	.java_client.apropos("lock")
+	_return .java_client.acquire_lock(p_key, p_expiration_seconds)
 _endmethod
 $
 
 _pragma(classify_level=advanced, topic={cache})
-_method azure_redis_client.renew_lock?(p_key, p_expiration_seconds)
+_method azure_redis_client.renew_lock(p_key, p_expiration_seconds)
 	## Extends the TTL of the lock at P_KEY, a string, to
 	## P_EXPIRATION_SECONDS, a positive integer number of seconds. Renewal
 	## succeeds only while this client instance still owns the lock. Returns
 	## _true if renewed and _false otherwise. Redis errors are raised as
 	## java_error.
-	_return .java_client.renew_lock?(p_key, p_expiration_seconds)
+	_return .java_client.renew_lock(p_key, p_expiration_seconds)
 _endmethod
 $
 
 _pragma(classify_level=advanced, topic={cache})
-_method azure_redis_client.release_lock?(p_key)
+_method azure_redis_client.release_lock(p_key)
 	## Releases the lock at P_KEY, a string, only if this client instance still
 	## owns it. Returns _true if released and _false if it is not owned here or
 	## no longer exists. Redis errors are raised as java_error.
-	_return .java_client.release_lock?(p_key)
+	_return .java_client.release_lock(p_key)
 _endmethod
 $
 

@@ -132,21 +132,21 @@ public class AzureRedisClient {
 			client.deleteByPrefix(MagikInteropUtils.fromMagikString(prefix))));
 	}
 
-	@MagikMethod("acquire_lock?()")
+	@MagikMethod("acquire_lock()")
 	public final Object acquireLock(Object key, Object expirationSeconds) {
 		return MagikInteropUtils.toMagikBoolean(client.acquireLock(
 			MagikInteropUtils.fromMagikString(key),
 			MagikInteropUtils.fromMagikInteger(expirationSeconds)));
 	}
 
-	@MagikMethod("renew_lock?()")
+	@MagikMethod("renew_lock()")
 	public final Object renewLock(Object key, Object expirationSeconds) {
 		return MagikInteropUtils.toMagikBoolean(client.renewLock(
 			MagikInteropUtils.fromMagikString(key),
 			MagikInteropUtils.fromMagikInteger(expirationSeconds)));
 	}
 
-	@MagikMethod("release_lock?()")
+	@MagikMethod("release_lock()")
 	public final Object releaseLock(Object key) {
 		return MagikInteropUtils.toMagikBoolean(
 			client.releaseLock(MagikInteropUtils.fromMagikString(key)));
