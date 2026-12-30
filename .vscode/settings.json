@@ -3,13 +3,5 @@
     "java.configuration.updateBuildConfiguration": "disabled",
     "java.import.exclusions": [
         "**/azure-sdk-for-java-main/**"
-        ],
-        "azureFunctions.deploySubpath": "azure/functionApp/AzureCalculator",
-        "azureFunctions.postDeployTask": "npm install (functions)",
-        "azureFunctions.projectLanguage": "JavaScript",
-        "azureFunctions.projectRuntime": "~4",
-        "debug.internalConsoleOptions": "neverOpen",
-        "azureFunctions.projectLanguageModel": 4,
-        "azureFunctions.projectSubpath": "azure/functionApp/AzureCalculator",
-        "azureFunctions.preDeployTask": "npm prune (functions)"
+        ]
 }
