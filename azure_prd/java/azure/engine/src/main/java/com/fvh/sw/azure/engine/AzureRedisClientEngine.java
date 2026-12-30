@@ -7,6 +7,13 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.Map;
 
+import com.azure.core.credential.AccessToken;
+import redis.clients.authentication.core.IdentityProvider;
+import redis.clients.authentication.core.IdentityProviderConfig;
+import redis.clients.authentication.core.Token;
+import redis.clients.authentication.core.TokenAuthConfig;
+import redis.clients.authentication.entraid.JWToken;
+import redis.clients.jedis.authentication.AuthXManager;
 import redis.clients.jedis.JedisPooled;
 import redis.clients.jedis.params.SetParams;
 import redis.clients.jedis.JedisPubSub;
@@ -14,11 +21,18 @@ import redis.clients.jedis.DefaultJedisClientConfig;
 import redis.clients.jedis.HostAndPort;
 
 public class AzureRedisClientEngine {
+	private static final String REDIS_SCOPE = "https://redis.azure.com/.default";
 	private final JedisPooled client;
+	private final AuthXManager authXManager;
 	private final Map<String, String> lockOwners = new ConcurrentHashMap<>();
 
 	public AzureRedisClientEngine(JedisPooled client) {
+		this(client, null);
+	}
+
+	private AzureRedisClientEngine(JedisPooled client, AuthXManager authXManager) {
 		this.client = client;
+		this.authXManager = authXManager;
 	}
 
 	public static AzureRedisClientEngine create(String host, int port, boolean tls,
@@ -36,6 +50,52 @@ public class AzureRedisClientEngine {
 			new HostAndPort(host, port),
 			builder.build());
 		return new AzureRedisClientEngine(pooled);
+	}
+
+	public static AzureRedisClientEngine createWithCredential(AzureCredentialEngine credential,
+			String host, int port, boolean tls) {
+		if (credential == null) {
+			throw new IllegalArgumentException("Azure credential is required for Redis token authentication");
+		}
+
+		AuthXManager tokenManager = createAuthXManager(credential);
+		tokenManager.start();
+		try {
+			DefaultJedisClientConfig config = DefaultJedisClientConfig.builder()
+				.ssl(tls)
+				.authXManager(tokenManager)
+				.build();
+			JedisPooled pooled = new JedisPooled(new HostAndPort(host, port), config);
+			return new AzureRedisClientEngine(pooled, tokenManager);
+		} catch (RuntimeException exception) {
+			tokenManager.stop();
+			throw exception;
+		}
+	}
+
+	static AuthXManager createAuthXManager(AzureCredentialEngine credential) {
+		IdentityProviderConfig identityProviderConfig = new IdentityProviderConfig() {
+			@Override
+			public IdentityProvider getProvider() {
+				return new IdentityProvider() {
+					@Override
+					public Token requestToken() {
+						AccessToken accessToken = credential.getToken(REDIS_SCOPE);
+						return new JWToken(accessToken.getToken());
+					}
+				};
+			}
+		};
+
+		TokenAuthConfig tokenAuthConfig = TokenAuthConfig.builder()
+			.expirationRefreshRatio(0.75f)
+			.lowerRefreshBoundMillis(120_000)
+			.tokenRequestExecTimeoutInMs(10_000)
+			.maxAttemptsToRetry(5)
+			.delayInMsToRetry(100)
+			.identityProviderConfig(identityProviderConfig)
+			.build();
+		return new AuthXManager(tokenAuthConfig);
 	}
 
 	public void setString(String key, String value) {
@@ -128,6 +188,16 @@ public class AzureRedisClientEngine {
 
 	public void publish(String channel, String message) {
 		client.publish(channel, message);
+	}
+
+	public void close() {
+		try {
+			client.close();
+		} finally {
+			if (authXManager != null) {
+				authXManager.stop();
+			}
+		}
 	}
 
 	public RedisSubscription subscribe(String channel) {

@@ -49,11 +49,16 @@ public class AzureCredentialEngine {
 	}
 
 	public String getAccessToken(String apiResource) {
+		AccessToken token = getToken(apiResource);
+		return token.getToken();
+	}
+
+	AccessToken getToken(String apiResource) {
 		AccessToken token = credential.getToken(
 			new TokenRequestContext().addScopes(apiResource)).block();
 		if (token == null) {
 			throw new IllegalStateException("Could not obtain token");
 		}
-		return token.getToken();
+		return token;
 	}
 }

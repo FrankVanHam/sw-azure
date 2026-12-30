@@ -19,8 +19,9 @@ $
 
 _pragma(classify_level=advanced, topic={storage})
 _method azure_blob_client.upload_from_file(p_file_path)
-	## Uploads the local file at P_FILE_PATH, a string, as a new block
-	## blob. Returns _unset on success. 
+	## Uploads the readable local file at P_FILE_PATH, a string, as a block
+	## blob. Returns _unset on success. An unreadable file raises
+	## :file_not_accessible; Azure errors are raised as java_error.
 	_if _not system.file_readable?(p_file_path)
 	_then
 		condition.raise(:file_not_accessible, :filename, p_file_path)
@@ -33,20 +34,23 @@ _pragma(classify_level=advanced, topic={storage})
 _method azure_blob_client.download_to_file(p_file_path)
 	## Downloads the blob to P_FILE_PATH, a string identifying a local
 	## file accessible to the Smallworld runtime. Returns _unset on success.
+	## Azure and file errors are raised as java_error.
 	.java_client.download_to_file(p_file_path)
 _endmethod
 $
 
 _pragma(classify_level=advanced, topic={storage})
 _method azure_blob_client.exists()
-	## Returns _true if the blob exists, otherwise _false.
+	## Checks whether the blob exists. Returns _true if present and _false
+	## otherwise. Azure errors are raised as java_error.
 	_return .java_client.exists()
 _endmethod
 $
 
 _pragma(classify_level=advanced, topic={storage})
 _method azure_blob_client.delete()
-	## Deletes the blob. Returns _unset on success.
+	## Deletes the blob. Returns _unset on success. Azure errors are raised as
+	## java_error.
 	.java_client.delete()
 _endmethod
 $
@@ -61,6 +65,7 @@ $
 
 _pragma(classify_level=restricted, topic={storage})
 _private _method azure_blob_client.init(p_java_client)
+	## Initialises this wrapper with P_JAVA_CLIENT.
 	.java_client << p_java_client
 	_return _self
 _endmethod

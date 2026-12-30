@@ -7,6 +7,9 @@ import com.fvh.sw.azure.engine.AzureRedisClientEngine;
 import com.gesmallworld.magik.commons.interop.annotations.ExemplarInstance;
 import com.gesmallworld.magik.commons.interop.annotations.MagikExemplar;
 import com.gesmallworld.magik.commons.interop.annotations.MagikMethod;
+import com.gesmallworld.magik.commons.interop.annotations.MagikDocumentation;
+import com.gesmallworld.magik.commons.interop.annotations.MagikPragma;
+import com.gesmallworld.magik.commons.interop.annotations.MagikPragma.ClassifyLevel;
 import com.gesmallworld.magik.commons.interop.annotations.Optional;
 import com.gesmallworld.magik.commons.interop.annotations.Name;
 import com.gesmallworld.magik.interop.MagikInteropUtils;
@@ -24,7 +27,11 @@ public class AzureRedisClient {
 		return new AzureRedisClient(null);
 	}
 
-	@MagikMethod("new()")
+	@MagikMethod("new_with_access_key()")
+	@MagikPragma(classifyLevel = ClassifyLevel.ADVANCED, topics = {"cache", "auth"})
+	@MagikDocumentation(documentation = "Creates a Redis client using Redis username/password authentication. "
+		+ "HOST and PORT identify the cache; TLS enables encrypted transport; USERNAME and PASSWORD are optional. "
+		+ "Returns a Redis client. Authentication and connection errors propagate as java_error.")
 	public static AzureRedisClient _new(Object self, Object host, Object port,
 			Object tls, @Optional Object username, @Optional Object password) {
 		String hostValue = MagikInteropUtils.fromMagikString(host);
@@ -34,6 +41,23 @@ public class AzureRedisClient {
 		String passwordValue = password == null ? null : MagikInteropUtils.fromMagikString(password);
 		return new AzureRedisClient(AzureRedisClientEngine.create(
 			hostValue, portValue, tlsValue, usernameValue, passwordValue));
+	}
+
+	@MagikMethod("new()")
+	@MagikPragma(classifyLevel = ClassifyLevel.ADVANCED, topics = {"cache", "auth"})
+	@MagikDocumentation(documentation = "Creates a Redis client authenticated with a renewable Azure access token. "
+		+ "CREDENTIAL is an azure_credential; HOST and PORT identify the cache; TLS enables encrypted transport. "
+		+ "The Redis username is derived from the token's Entra oid claim. Tokens are requested for "
+		+ "https://redis.azure.com/.default and refreshed by Jedis AuthX. Returns a Redis client. Authentication "
+		+ "and connection errors propagate as java_error.")
+	public static AzureRedisClient _newWithCredential(Object self, Object credential, Object host, Object port,
+			Object tls) {
+		AzureCredential azureCredential = (AzureCredential) credential;
+		return new AzureRedisClient(AzureRedisClientEngine.createWithCredential(
+			azureCredential.getCredential(),
+			MagikInteropUtils.fromMagikString(host),
+			MagikInteropUtils.fromMagikInteger(port),
+			MagikInteropUtils.fromMagikBoolean(tls)));
 	}
 
 	@MagikMethod("set_string()")
@@ -75,7 +99,7 @@ public class AzureRedisClient {
 		return value == null ? null : MagikInteropUtils.toMagikString(Base64.getEncoder().encodeToString(value));
 	}
 
-	@MagikMethod("exists?")
+	@MagikMethod("exists?()")
 	public final Object exists(Object key) {
 		return MagikInteropUtils.toMagikBoolean(client.exists(MagikInteropUtils.fromMagikString(key)));
 	}
@@ -108,21 +132,21 @@ public class AzureRedisClient {
 			client.deleteByPrefix(MagikInteropUtils.fromMagikString(prefix))));
 	}
 
-	@MagikMethod("acquire_lock?")
+	@MagikMethod("acquire_lock?()")
 	public final Object acquireLock(Object key, Object expirationSeconds) {
 		return MagikInteropUtils.toMagikBoolean(client.acquireLock(
 			MagikInteropUtils.fromMagikString(key),
 			MagikInteropUtils.fromMagikInteger(expirationSeconds)));
 	}
 
-	@MagikMethod("renew_lock?")
+	@MagikMethod("renew_lock?()")
 	public final Object renewLock(Object key, Object expirationSeconds) {
 		return MagikInteropUtils.toMagikBoolean(client.renewLock(
 			MagikInteropUtils.fromMagikString(key),
 			MagikInteropUtils.fromMagikInteger(expirationSeconds)));
 	}
 
-	@MagikMethod("release_lock?")
+	@MagikMethod("release_lock?()")
 	public final Object releaseLock(Object key) {
 		return MagikInteropUtils.toMagikBoolean(
 			client.releaseLock(MagikInteropUtils.fromMagikString(key)));
@@ -137,5 +161,10 @@ public class AzureRedisClient {
 	@MagikMethod("subscribe()")
 	public final AzureRedisSubscription subscribe(Object channel) {
 		return new AzureRedisSubscription(client.subscribe(MagikInteropUtils.fromMagikString(channel)));
+	}
+
+	@MagikMethod("close()")
+	public final void close() {
+		client.close();
 	}
 }

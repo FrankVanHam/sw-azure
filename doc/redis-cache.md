@@ -10,23 +10,53 @@ Load the module:
 sw_module_manager.load_module(:azure_redis)
 ```
 
-Create a Redis client for the cache host and port shown in Azure. Azure Cache
-for Redis commonly uses port `6380` with TLS. Retrieve the access key through
-Key Vault or other approved configuration rather than embedding it in source
-code:
+Create a Redis client for the cache host and port shown in Azure. For
+Microsoft Entra authentication, add the identity to the cache's Microsoft
+Entra authentication users and supply its `azure_credential`. The module
+requests renewable tokens for the Azure Redis scope and derives the Redis
+username from the token's Entra `oid` claim, so neither the username nor a
+Redis password needs to be stored in application configuration. Azure Cache
+for Redis commonly uses port `6380` with TLS; Azure Managed Redis uses the
+endpoint and port configured for that cache.
 
 ```
+_global cred << azure_credential.new_with_managed_identity()
 _global redis << azure_redis_client.new(
+	cred,
+	"example.redis.cache.windows.net",
+	6380,
+	_true)
+```
+
+For local development, create `cred` with
+`azure_credential.new_with_default_identity()`. The token's `oid` must
+correspond to an identity configured as a user on the cache. In Azure Managed
+Redis, add the user, service principal, or managed identity under the cache's
+**Authentication > Microsoft Entra Authentication > User or service
+principal** settings. The credential chain may select an identity other than
+the one expected, so verify which principal actually obtained the token.
+
+An access-key constructor is also available for caches configured for
+password authentication. Retrieve the key from Key Vault rather than
+embedding it in source code:
+
+```
+_global redis << azure_redis_client.new_with_access_key(
 	"example.redis.cache.windows.net",
 	6380,
 	_true,
 	_unset,
-	"access-key")
+	access_key)
 ```
 
-Supply a username when required by the Redis authentication configuration.
-Azure Cache for Redis role and network access must be provisioned outside the
-desktop application.
+Close the client when it is no longer needed. This also stops token refresh:
+
+```
+redis.close()
+```
+
+Azure Cache for Redis role assignments, authentication mode, and network
+access must be provisioned outside the desktop application.
 
 ## Strings and expiration
 

@@ -35,6 +35,7 @@ $
 
 _pragma(classify_level=restricted, topic={storage})
 _private _method azure_blob_item.init(p_java_client)
+	## Initialises this wrapper with P_JAVA_CLIENT.
 	.java_client << p_java_client
 	_return _self
 _endmethod

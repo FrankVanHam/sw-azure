@@ -57,6 +57,10 @@ public class BundleIT {
 				"com/fvh/sw/azure/support/AzureBlobServiceClient.class",
 				"com/fvh/sw/azure/support/AzureCertificateClient.class",
 				"com/fvh/sw/azure/support/AzureCredential.class",
+				"com/fvh/sw/azure/support/AzureAppConfigurationClient.class",
+				"com/fvh/sw/azure/support/AzureAppConfigurationSetting.class",
+				"com/fvh/sw/azure/support/AzureRedisClient.class",
+				"com/fvh/sw/azure/support/AzureRedisSubscription.class",
 				"com/fvh/sw/azure/support/AzureSecretClient.class",
 				"com/fvh/sw/azure/support/AzureServiceBusAdministrationClient.class",
 				"com/fvh/sw/azure/support/AzureServiceBusClient.class",
@@ -85,6 +89,18 @@ public class BundleIT {
 				.getAnnotation(MagikMethod.class).value());
 			assertEquals("subscription_exists?()", serviceBusAdministration
 				.getMethod("subscriptionExists", Object.class, Object.class)
+				.getAnnotation(MagikMethod.class).value());
+			Class<?> redisClient = interop.loadClass("com.fvh.sw.azure.support.AzureRedisClient");
+			assertEquals("exists?()", redisClient.getMethod("exists", Object.class)
+				.getAnnotation(MagikMethod.class).value());
+			assertEquals("acquire_lock?()", redisClient.getMethod("acquireLock", Object.class, Object.class)
+				.getAnnotation(MagikMethod.class).value());
+			assertEquals("renew_lock?()", redisClient.getMethod("renewLock", Object.class, Object.class)
+				.getAnnotation(MagikMethod.class).value());
+			assertEquals("release_lock?()", redisClient.getMethod("releaseLock", Object.class)
+				.getAnnotation(MagikMethod.class).value());
+			Class<?> redisSubscription = interop.loadClass("com.fvh.sw.azure.support.AzureRedisSubscription");
+			assertEquals("is_stopped?()", redisSubscription.getMethod("isStopped")
 				.getAnnotation(MagikMethod.class).value());
 			Class<?> credentialEngine = engine.loadClass("com.fvh.sw.azure.engine.AzureCredentialEngine");
 			Object engineCredential = credentialEngine.getMethod("managedIdentity").invoke(null);

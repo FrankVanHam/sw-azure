@@ -33,7 +33,7 @@ public class AzureRedisSubscription {
 		}
 	}
 
-	@MagikMethod("is_stopped?")
+	@MagikMethod("is_stopped?()")
 	public final Object isStopped() {
 		return MagikInteropUtils.toMagikBoolean(subscription != null && subscription.isStopped());
 	}

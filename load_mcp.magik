@@ -1,12 +1,14 @@
 _package user
 $
 
+# Register the local products needed to load the MCP module.
 smallworld_product.add_product("D:\munit-5.3.0")
 $
 smallworld_product.add_product("D:\SW5361\core\sw_core\modules\sw_dev_tools")
 $
 smallworld_product.add_product("C:\Users\frnkv\Documents\GitHub\sw-ai-dev\ai_dev_prd")
 $
+# Load the module and start the MCP server on port 8000.
 sw_module_manager.load_module("mcp")
 $
 
