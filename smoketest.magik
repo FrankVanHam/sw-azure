@@ -55,7 +55,7 @@ _method azure_smoke_test.run_dev()
 	#_self.run_blob_storage_tests(cred, "stswdevprivblobgwc001")
 	_local secret_client << _self.run_key_vault_tests(cred)
 	#_self.run_apim_app_role_tests(cred)
-	_self.run_apim_subscription_tests(secret_client)
+	_self.run_apim_subscription_tests(secret_client, "Calculator.Access")
 	_self.run_service_bus_queue_tests(cred)
 	_self.run_service_bus_topic_tests(cred)
 	_self.run_service_bus_admin_tests(cred)
@@ -72,7 +72,7 @@ _method azure_smoke_test.run_interactive_login()
 	_self.run_blob_storage_tests(cred, "stswdevpubblobgwc001")
 	#_self.run_blob_storage_tests(cred, "stswdevprivblobgwc001")
 	_local secret_client << _self.run_key_vault_tests(cred)
-	_self.run_apim_app_role_tests(cred)
+	_self.run_apim_app_role_tests(cred, "Calculator.Access")
 	_self.run_apim_subscription_tests(secret_client)
 	_self.run_service_bus_queue_tests(cred)
 	_self.run_service_bus_topic_tests(cred)
@@ -91,7 +91,7 @@ _method azure_smoke_test.run_server()
 	_self.run_blob_storage_tests(cred, "stswdevpubblobgwc001")
 	_self.run_blob_storage_tests(cred, "stswdevprivblobgwc001")
 	_local secret_client << _self.run_key_vault_tests(cred)
-	_self.run_apim_app_role_tests(cred)
+	_self.run_apim_app_role_tests(cred, ".default")
 	_self.run_apim_subscription_tests(secret_client)
 	_self.run_service_bus_queue_tests(cred)
 	_self.run_service_bus_topic_tests(cred)
@@ -364,12 +364,12 @@ _endmethod
 $
 
 _pragma(classify_level=restricted, topic={testing})
-_method azure_smoke_test.run_apim_app_role_tests(p_cred)
+_method azure_smoke_test.run_apim_app_role_tests(p_cred, p_authority)
 	## Calls the configured APIM calculator with an access token from P_CRED,
 	## an azure_credential, and verifies the response. Returns _unset on
 	## success; authentication, HTTP, or test failures propagate.
 	
-	_local api_resource << "api://83b35f89-26d3-4806-8958-206af45ce186/Calculator.Access"
+	_local api_resource << "api://83b35f89-26d3-4806-8958-206af45ce186/"+ p_authority
 	
 	_local accessToken << p_cred.get_access_token(api_resource)
 	_local hses << http.new("https://apim-sw-dev-gwc-01.azure-api.net/calculator/Calculate?a=1&b=1&operation=add")
